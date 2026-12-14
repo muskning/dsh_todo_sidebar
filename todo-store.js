@@ -13,8 +13,8 @@ import * as path from 'node:path'
 export const STATUSES = ['pending', 'in_progress', 'done', 'canceled']
 /** Priorities a todo may hold. */
 export const PRIORITIES = ['high', 'normal', 'low']
-/** List filters; `active` is every unfinished state. */
-export const FILTERS = ['active', 'done', 'all']
+/** List filters: groups (`active`, `done`, `all`) or one exact status. */
+export const FILTERS = ['active', 'done', 'all', 'pending', 'in_progress', 'canceled']
 
 /** Unfinished states, the `active` filter. */
 const ACTIVE_STATUSES = new Set(['pending', 'in_progress'])
@@ -258,16 +258,21 @@ export class TodoStore {
     return run
   }
 
-  /** Load, filter, and sort a copy of the list. */
-  async list({ status = 'active', project } = {}) {
+  /** Load, filter, and sort a copy of the list. `keyword` matches id, title, project, and notes. */
+  async list({ status = 'active', project, keyword } = {}) {
     await this.ensureLoaded()
     if (!FILTERS.includes(status)) throw new TodoInputError(`status must be one of ${FILTERS.join('/')}`)
     let items = this.items
     if (status === 'active') items = items.filter(item => ACTIVE_STATUSES.has(item.status))
-    else if (status === 'done') items = items.filter(item => item.status === 'done')
+    else if (status !== 'all') items = items.filter(item => item.status === status)
     if (typeof project === 'string' && project.trim().length > 0) {
       const needle = project.trim().toLowerCase()
       items = items.filter(item => (item.project ?? '').toLowerCase() === needle)
+    }
+    if (typeof keyword === 'string' && keyword.trim().length > 0) {
+      const needle = keyword.trim().toLowerCase()
+      items = items.filter(item => [item.id, item.title, item.project ?? '', item.notes ?? '']
+        .some(text => text.toLowerCase().includes(needle)))
     }
     return sortForDisplay(items).map(item => ({ ...item }))
   }
@@ -390,10 +395,11 @@ export class TodoStore {
   }
 }
 
-/** One bullet title with its priority marker. */
+/** One bullet title with its status and priority markers. */
 function lineTitle(item) {
   const priority = item.priority === 'high' ? '[高] ' : item.priority === 'low' ? '[低] ' : ''
-  return `${priority}${item.title}`
+  const marker = item.status === 'in_progress' ? '[进行中] ' : ''
+  return `${marker}${priority}${item.title}`
 }
 
 /** Indented metadata and note lines under one bullet. */

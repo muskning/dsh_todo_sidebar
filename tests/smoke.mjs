@@ -44,6 +44,18 @@ check('update by keyword', updated.status === 'done' && updated.completedAt !== 
 const reopened = await store.update(added.id, { status: 'pending' })
 check('update by id', reopened.status === 'pending' && reopened.completedAt === null, JSON.stringify(reopened))
 
+const started = await store.update(added.id, { status: 'in_progress' })
+check('lifecycle in_progress', started.status === 'in_progress' && started.completedAt === null, JSON.stringify(started))
+
+const inProgressList = await store.list({ status: 'in_progress' })
+check('exact status filter', inProgressList.length === 1 && inProgressList[0].id === added.id, JSON.stringify(inProgressList))
+
+const canceledTodo = await store.update(added.id, { status: 'canceled' })
+check('lifecycle canceled', canceledTodo.status === 'canceled', JSON.stringify(canceledTodo))
+
+const restored = await store.update(added.id, { status: 'pending' })
+check('lifecycle restore', restored.status === 'pending', JSON.stringify(restored))
+
 await store.add({ title: '旧待办一甲' })
 let ambiguous = false
 try {
@@ -52,6 +64,9 @@ try {
   ambiguous = error.name === 'TodoAmbiguousError' && Array.isArray(error.titles)
 }
 check('ambiguous keyword guard', ambiguous)
+
+const byKeyword = await store.list({ status: 'all', keyword: '牛奶' })
+check('keyword search', byKeyword.length === 1 && byKeyword[0].id === added.id, JSON.stringify(byKeyword))
 
 const removed = await store.remove(added.id)
 const afterRemove = await store.list({ status: 'all' })
@@ -74,6 +89,16 @@ const created = await (await fetch(`${base}/todos`, {
   body: JSON.stringify({ title: 'API 待办', priority: 'low' }),
 })).json()
 check('api create', created.ok === true && created.todo.title === 'API 待办' && created.counts.active >= 1, JSON.stringify(created))
+
+const startedApi = await (await fetch(`${base}/todos/${encodeURIComponent(created.todo.id)}`, {
+  method: 'PATCH',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ status: 'in_progress' }),
+})).json()
+check('api patch to in_progress', startedApi.todo.status === 'in_progress' && startedApi.counts.inProgress >= 1, JSON.stringify(startedApi))
+
+const searched = await (await fetch(`${base}/todos?status=all&keyword=${encodeURIComponent('旧待办一')}`)).json()
+check('api keyword filter', searched.items.length === 2 && searched.items.every(item => item.title.includes('旧待办一')), JSON.stringify(searched))
 
 const patched = await (await fetch(`${base}/todos/${encodeURIComponent(created.todo.id)}`, {
   method: 'PATCH',

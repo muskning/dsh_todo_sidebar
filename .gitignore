@@ -1,0 +1,4 @@
+tests/preview.html
+tests/shots/
+tests/.*.log
+tests/.probe.mjs

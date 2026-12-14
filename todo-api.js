@@ -125,7 +125,8 @@ export function createHubApi({ store, port = 37891, portSpan = 10, logger }) {
         return
       }
       const project = url.searchParams.get('project') ?? undefined
-      const items = await store.list({ status, project })
+      const keyword = url.searchParams.get('keyword') ?? undefined
+      const items = await store.list({ status, project, keyword })
       const counts = await store.counts()
       sendJson(res, 200, { ok: true, items, counts })
       return

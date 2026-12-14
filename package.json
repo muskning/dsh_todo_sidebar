@@ -1,7 +1,7 @@
 {
   "name": "@local/sidepanel",
-  "version": "1.1.0",
-  "description": "Personal todo sidebar panel (todos.json + TODO.md) with host tools",
+  "version": "1.5.0",
+  "description": "Personal todo app sidebar (todos.json + TODO.md): dashboard, grouped time-ordered list, month/week calendar, gantt, and agent tools",
   "private": true,
   "type": "module",
   "engines": { "dsh": "^0.3.0-rc.1" },

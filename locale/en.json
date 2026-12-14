@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Personal todo sidebar",
-    "description": "Manage personal todos (todos.json / TODO.md) from the right sidebar: tick done, add on the fly, fill into the conversation, plus three agent todo tools.",
+    "title": "Personal hub (todos)",
+    "description": "Right-sidebar personal hub: a complete personal todo app — dashboard, grouped time-ordered list, month/week calendar and gantt, created by talking to the agent and handed off with status write-back.",
     "detail": "docs/DETAIL.md"
   }
 }

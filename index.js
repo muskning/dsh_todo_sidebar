@@ -33,8 +33,10 @@ function registerTools(ctx, store) {
     name: 'hub_todo_add',
     host: 'independent',
     description:
-      'Add one item to the user\'s personal todo list (the right-sidebar todo panel backed by ~/dsh-vault). '
+      'Add one item to the user\'s personal todo list (the right-sidebar 个人中心 todo panel backed by ~/dsh-vault). '
       + 'Call it when the user says things like "提醒我…", "记一下…", "明天要…", or asks to be reminded. '
+      + 'A single sentence usually carries every field: extract the title, project, priority, dueAt, and notes yourself '
+      + 'instead of asking the user to repeat them. '
       + 'Convert relative times ("明天下午3点", "下周一") into an exact ISO 8601 timestamp with timezone '
       + '(e.g. 2026-12-15T15:00:00+08:00); when only a day is named use 09:00 local time.',
     parameters: {
@@ -76,14 +78,21 @@ function registerTools(ctx, store) {
     name: 'hub_todo_list',
     host: 'independent',
     description:
-      'List the user\'s personal todo items from the right-sidebar todo panel. '
-      + 'Use it to answer "我有哪些待办", "今天要做什么", or to find the item before updating it.',
+      'List or search the user\'s personal todo items from the right-sidebar 个人中心 panel. '
+      + 'Use it to answer "我有哪些待办", "今天要做什么", to review a project, or to find the item before updating it. '
+      + 'Filters: status picks a group (active = pending + in_progress, done, all) or one exact status; '
+      + 'project matches exactly; keyword searches id, title, project, and notes case-insensitively.',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
-        status: { type: 'string', enum: ['active', 'done', 'all'], description: 'Filter; defaults to active.' },
+        status: {
+          type: 'string',
+          enum: ['active', 'done', 'all', 'pending', 'in_progress', 'canceled'],
+          description: 'Group or exact-status filter; defaults to active.',
+        },
         project: { type: 'string', description: 'Optional exact project name filter.' },
+        keyword: { type: 'string', description: 'Optional case-insensitive search over id, title, project, and notes.' },
       },
     },
     output: {
@@ -100,14 +109,17 @@ function registerTools(ctx, store) {
     },
     async execute(args) {
       const status = args?.status ?? 'active'
-      const items = await store.list({ status, project: args?.project })
+      const items = await store.list({ status, project: args?.project, keyword: args?.keyword })
       const lines = items.length === 0
         ? 'No matching todo items.'
         : items.map((item, index) => {
-          const box = item.status === 'done' ? '[x]' : '[ ]'
+          const box = item.status === 'done'
+            ? '[x]'
+            : item.status === 'canceled' ? '[-]' : item.status === 'in_progress' ? '[~]' : '[ ]'
           const priority = item.priority === 'high' ? ' !high' : item.priority === 'low' ? ' low' : ''
+          const project = item.project === null ? '' : ` @${item.project}`
           const due = item.dueAt === null ? '' : ` (due ${item.dueAt})`
-          return `${index + 1}. ${box} ${item.title}${priority}${due}  id=${item.id}`
+          return `${index + 1}. ${box} ${item.title}${priority}${project}${due}  id=${item.id}`
         }).join('\n')
       return { count: items.length, items, text: lines }
     },
@@ -117,9 +129,11 @@ function registerTools(ctx, store) {
     name: 'hub_todo_update',
     host: 'independent',
     description:
-      'Update one personal todo: mark it done (status "done"), reopen it ("pending"), cancel it ("canceled"), '
-      + 'or change its title, due time, priority, project, or notes. Match the item by exact id first, '
-      + 'else by an unambiguous title keyword.',
+      'Update one personal todo: mark it in progress (status "in_progress"), done ("done"), reopen it ("pending"), '
+      + 'cancel it ("canceled"), or change its title, due time, priority, project, or notes. Match the item by exact id '
+      + 'first, else by an unambiguous title keyword. When a conversation starts from the sidebar 执行 button, the prompt '
+      + 'carries the todo id: set that item to in_progress before working and to done when finished; if blocked, keep it '
+      + 'in_progress and explain why.',
     parameters: {
       type: 'object',
       additionalProperties: false,

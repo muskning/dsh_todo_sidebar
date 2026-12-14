@@ -1,0 +1,71 @@
+/**
+ * Build tests/preview.html: the real panel component rendered with sample data
+ * under the dsh dark theme tokens, one column per view. Serve it with
+ * `node tests/serve.mjs` and open http://127.0.0.1:4173/ to review the design.
+ */
+import { writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { hasReact, loadReact, loadPanel } from './harness.mjs'
+
+if (!hasReact()) {
+  console.log('SKIP React is not installed locally')
+  process.exit(0)
+}
+
+const { React, renderToStaticMarkup } = loadReact()
+
+const PANELS = [
+  ['概览', { view: 'overview' }],
+  ['待办（按时间）', { view: 'todos' }],
+  ['待办（折叠一组）', { view: 'todos', collapsedGroup: 'time:bucket.overdue' }],
+  ['待办（按项目）', { view: 'todos', groupBy: 'project' }],
+  ['待办（展开详情）', { view: 'todos', expandedId: 't-1' }],
+  ['日历（月）', { view: 'calendar' }],
+  ['日历（周）', { view: 'calendar', calMode: 'week' }],
+  ['甘特图', { view: 'gantt' }],
+]
+
+const markup = PANELS.map(([caption, options]) => {
+  const { component } = loadPanel(React, options.view, options.groupBy ?? 'time', options.expandedId, options.calMode, options.collapsedGroup)
+  const body = renderToStaticMarkup(React.createElement(component, { sessionId: 'preview', t: undefined }))
+  return `<figure class="panel-wrap"><figcaption>${caption}</figcaption><div class="panel">${body}</div></figure>`
+}).join('\n')
+
+const page = `<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>待办面板预览</title>
+<style>
+  :root {
+    --dsw-alias-label-primary: #e8e8e8;
+    --dsw-alias-label-secondary: #a6a6a8;
+    --dsw-alias-label-tertiary: #7b7b7f;
+    --dsw-alias-label-dimmed: #5a5a5e;
+    --dsw-alias-bg-layer-1: #242427;
+    --dsw-alias-border-l3: #38383c;
+    --dsw-alias-border-l4: #4c4c51;
+    --dsw-alias-state-business-primary: #6e9bff;
+    --dsw-alias-state-business-tertiary: rgba(110, 155, 255, 0.14);
+    --dsw-alias-state-success-primary: #46cf94;
+    --dsw-alias-state-error-primary: #ff7070;
+    --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.05);
+    --dsw-radius-sm: 8px;
+    --dsw-radius-md: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; background: #141416; color: #e8e8e8; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
+  .panel-wrap { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+  figcaption { font-size: 12px; color: #7b7b7f; }
+  .panel { display: flex; width: 380px; height: 760px; overflow: hidden; background: #1b1b1e; border: 0.5px solid #2c2c30; border-radius: 16px; }
+  .panel > div { flex: 1 1 auto; height: 100%; min-height: 0; }
+</style>
+</head>
+<body>
+${markup}
+</body>
+</html>
+`
+
+writeFileSync(fileURLToPath(new URL('./preview.html', import.meta.url)), page)
+console.log('wrote tests/preview.html')
