@@ -1,0 +1,23 @@
+{
+  "name": "@local/sidepanel",
+  "version": "1.1.0",
+  "description": "Personal todo sidebar panel (todos.json + TODO.md) with host tools",
+  "private": true,
+  "type": "module",
+  "engines": { "dsh": "^0.3.0-rc.1" },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "client.js", "todo-store.js", "todo-api.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-sidebar-right"]
+    }
+  }
+}

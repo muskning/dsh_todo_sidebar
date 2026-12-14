@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Personal todo sidebar",
+    "description": "Manage personal todos (todos.json / TODO.md) from the right sidebar: tick done, add on the fly, fill into the conversation, plus three agent todo tools.",
+    "detail": "docs/DETAIL.md"
+  }
+}

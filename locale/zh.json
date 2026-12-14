@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "个人待办侧栏",
+    "description": "在右侧栏管理个人待办（todos.json / TODO.md），支持勾选完成、随手新增、一键填入对话，并注册三个 Agent 待办工具。",
+    "detail": "docs/DETAIL.md"
+  }
+}

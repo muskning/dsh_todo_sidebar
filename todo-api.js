@@ -1,0 +1,224 @@
+/**
+ * Local JSON API for the todo sidebar plugin.
+ *
+ * The browser half cannot reach host services directly, so the host plugin
+ * serves one loopback-only HTTP endpoint the panel polls. CORS is open because
+ * the dsh web surface runs on a different loopback origin; binding to
+ * 127.0.0.1 keeps the data off the network.
+ */
+
+import * as http from 'node:http'
+import {
+  FILTERS,
+  TodoAmbiguousError,
+  TodoInputError,
+  TodoNotFoundError,
+} from './todo-store.js'
+
+/** Requests are tiny JSON documents; anything larger is a bug or abuse. */
+const MAX_BODY_BYTES = 256 * 1024
+
+/** Report the plugin identity so a probing client can tell servers apart. */
+const APP_ID = 'dsh-todo-sidebar'
+
+/** Read one JSON request body. */
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > MAX_BODY_BYTES) {
+        reject(new TodoInputError('request body too large'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8').trim()
+      if (raw.length === 0) {
+        resolve({})
+        return
+      }
+      try {
+        resolve(JSON.parse(raw))
+      } catch {
+        reject(new TodoInputError('request body is not valid JSON'))
+      }
+    })
+    req.on('error', reject)
+  })
+}
+
+/** Write one JSON response with the CORS headers the web surface needs. */
+function sendJson(res, statusCode, payload) {
+  const body = JSON.stringify(payload)
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Cache-Control': 'no-store',
+    'Content-Length': Buffer.byteLength(body),
+  })
+  res.end(body)
+}
+
+/** Map one thrown store error onto its HTTP status. */
+function failureOf(error) {
+  if (error instanceof TodoInputError) return { status: 400, body: { ok: false, error: error.message } }
+  if (error instanceof TodoNotFoundError) return { status: 404, body: { ok: false, error: error.message } }
+  if (error instanceof TodoAmbiguousError) {
+    return { status: 409, body: { ok: false, error: error.message, candidates: error.titles } }
+  }
+  return { status: 500, body: { ok: false, error: error?.message ?? String(error) } }
+}
+
+/** Whether a value is one of the fixed filter names. */
+function isFilter(value) {
+  return FILTERS.includes(value)
+}
+
+/**
+ * One HTTP server around one {@link TodoStore}.
+ *
+ * `start()` walks the configured port and the next few when the first is
+ * taken (several dsh surfaces may run at once); the resolved port is what the
+ * panel discovers. `close()` is idempotent.
+ */
+export function createHubApi({ store, port = 37891, portSpan = 10, logger }) {
+  let server = null
+  let activePort = null
+  let disabled = false
+
+  /** Route one request; the store owns all business validation. */
+  async function handle(req, res) {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age': '600',
+      })
+      res.end()
+      return
+    }
+
+    const url = new URL(req.url ?? '/', `http://127.0.0.1:${activePort}`)
+    const route = url.pathname
+
+    if (req.method === 'GET' && route === '/api/hub/ping') {
+      sendJson(res, 200, { app: APP_ID, ok: true, port: activePort, vaultDir: store.vaultDir })
+      return
+    }
+
+    if (req.method === 'GET' && route === '/api/hub/info') {
+      sendJson(res, 200, { ok: true, ...store.info() })
+      return
+    }
+
+    if (req.method === 'GET' && route === '/api/hub/todos') {
+      const status = url.searchParams.get('status') ?? 'active'
+      if (!isFilter(status)) {
+        sendJson(res, 400, { ok: false, error: `status must be one of ${FILTERS.join('/')}` })
+        return
+      }
+      const project = url.searchParams.get('project') ?? undefined
+      const items = await store.list({ status, project })
+      const counts = await store.counts()
+      sendJson(res, 200, { ok: true, items, counts })
+      return
+    }
+
+    if (req.method === 'POST' && route === '/api/hub/todos') {
+      const body = await readJsonBody(req)
+      const todo = await store.add(body)
+      sendJson(res, 201, { ok: true, todo, counts: await store.counts() })
+      return
+    }
+
+    const match = /^\/api\/hub\/todos\/([^/]+)$/.exec(route)
+    if (match !== null && req.method === 'PATCH') {
+      const body = await readJsonBody(req)
+      const todo = await store.update(decodeURIComponent(match[1]), body)
+      sendJson(res, 200, { ok: true, todo, counts: await store.counts() })
+      return
+    }
+
+    if (match !== null && req.method === 'DELETE') {
+      const todo = await store.remove(decodeURIComponent(match[1]))
+      sendJson(res, 200, { ok: true, todo, counts: await store.counts() })
+      return
+    }
+
+    sendJson(res, 404, { ok: false, error: `no route for ${req.method} ${route}` })
+  }
+
+  /** Listen once on one port; rejects with the raw error. */
+  function listen(portNumber) {
+    return new Promise((resolve, reject) => {
+      const onError = (error) => {
+        server.off('listening', onListening)
+        reject(error)
+      }
+      const onListening = () => {
+        server.off('error', onError)
+        resolve(undefined)
+      }
+      server.once('error', onError)
+      server.once('listening', onListening)
+      server.listen(portNumber, '127.0.0.1')
+    })
+  }
+
+  return {
+    /** Start the server; resolves with the port actually bound. */
+    async start() {
+      if (activePort !== null) return activePort
+      if (disabled) throw new Error('todo-sidebar API is disabled')
+      server = http.createServer((req, res) => {
+        handle(req, res).catch((error) => {
+          const failure = failureOf(error)
+          if (!res.headersSent) sendJson(res, failure.status, failure.body)
+          else res.end()
+        })
+      })
+      server.on('clientError', (_error, socket) => {
+        socket.end('HTTP/1.1 400 Bad Request\r\n\r\n')
+      })
+      let lastError = null
+      for (let offset = 0; offset < portSpan; offset++) {
+        const candidate = port + offset
+        try {
+          await listen(candidate)
+          activePort = candidate
+          logger?.info?.(`[todo-sidebar] local API listening on http://127.0.0.1:${candidate}/api/hub`)
+          return candidate
+        } catch (error) {
+          lastError = error
+          if (error?.code !== 'EADDRINUSE') break
+        }
+      }
+      disabled = true
+      void this.close()
+      throw lastError ?? new Error('no free port')
+    },
+
+    /** Stop the server; safe to call twice. */
+    async close() {
+      const current = server
+      server = null
+      activePort = null
+      if (current === null) return
+      await new Promise((resolve) => {
+        current.close(() => resolve(undefined))
+      })
+    },
+
+    /** The bound port, or null while stopped. */
+    get port() {
+      return activePort
+    },
+  }
+}
