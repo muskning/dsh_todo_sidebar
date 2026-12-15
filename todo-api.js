@@ -8,12 +8,26 @@
  */
 
 import * as http from 'node:http'
+import * as path from 'node:path'
 import {
   FILTERS,
   TodoAmbiguousError,
   TodoInputError,
   TodoNotFoundError,
 } from './todo-store.js'
+import {
+  KnowledgeAmbiguousError,
+  KnowledgeInputError,
+  KnowledgeNotFoundError,
+} from './knowledge-store.js'
+import {
+  ReportInputError,
+  buildReport,
+  listReports,
+  readReport,
+  saveReport,
+} from './report.js'
+import { SessionBridgeUnavailableError } from './session-bridge.js'
 
 /** Requests are tiny JSON documents; anything larger is a bug or abuse. */
 const MAX_BODY_BYTES = 256 * 1024
@@ -57,7 +71,7 @@ function sendJson(res, statusCode, payload) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+    'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Cache-Control': 'no-store',
     'Content-Length': Buffer.byteLength(body),
@@ -72,6 +86,22 @@ function failureOf(error) {
   if (error instanceof TodoAmbiguousError) {
     return { status: 409, body: { ok: false, error: error.message, candidates: error.titles } }
   }
+  if (error instanceof KnowledgeInputError || error instanceof ReportInputError) {
+    return { status: 400, body: { ok: false, error: error.message } }
+  }
+  if (error instanceof KnowledgeNotFoundError) return { status: 404, body: { ok: false, error: error.message } }
+  if (error instanceof KnowledgeAmbiguousError) {
+    return { status: 409, body: { ok: false, error: error.message, candidates: error.titles } }
+  }
+  if (error instanceof SessionBridgeUnavailableError) {
+    return { status: 503, body: { ok: false, error: error.message, unavailable: true } }
+  }
+  if (error?.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
+    return { status: 404, body: { ok: false, error: error.message } }
+  }
+  if (error?.code === 'SESSION_QUERY_INVALID_FILTER') {
+    return { status: 400, body: { ok: false, error: error.message } }
+  }
   return { status: 500, body: { ok: false, error: error?.message ?? String(error) } }
 }
 
@@ -80,14 +110,28 @@ function isFilter(value) {
   return FILTERS.includes(value)
 }
 
+/** A non-negative integer query parameter; 0 when absent or malformed. */
+function intParam(value, fallback = 0) {
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : fallback
+}
+
+/** A trimmed string query parameter, or undefined when blank. */
+function textParam(value) {
+  if (typeof value !== 'string') return undefined
+  const text = value.trim()
+  return text.length > 0 ? text : undefined
+}
+
 /**
- * One HTTP server around one {@link TodoStore}.
+ * One HTTP server around one {@link TodoStore} plus the optional knowledge,
+ * session, and report services.
  *
  * `start()` walks the configured port and the next few when the first is
  * taken (several dsh surfaces may run at once); the resolved port is what the
  * panel discovers. `close()` is idempotent.
  */
-export function createHubApi({ store, port = 37891, portSpan = 10, logger }) {
+export function createHubApi({ store, knowledge, sessions, port = 37891, portSpan = 10, logger }) {
   let server = null
   let activePort = null
   let disabled = false
@@ -97,7 +141,7 @@ export function createHubApi({ store, port = 37891, portSpan = 10, logger }) {
     if (req.method === 'OPTIONS') {
       res.writeHead(204, {
         'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+        'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type',
         'Access-Control-Max-Age': '600',
       })
@@ -114,7 +158,13 @@ export function createHubApi({ store, port = 37891, portSpan = 10, logger }) {
     }
 
     if (req.method === 'GET' && route === '/api/hub/info') {
-      sendJson(res, 200, { ok: true, ...store.info() })
+      sendJson(res, 200, {
+        ok: true,
+        ...store.info(),
+        knowledgePath: knowledge === undefined ? null : knowledge.info().filePath,
+        personaPath: knowledge === undefined ? null : knowledge.info().personaPath,
+        reportsDir: path.join(store.vaultDir, 'reports'),
+      })
       return
     }
 
@@ -125,8 +175,9 @@ export function createHubApi({ store, port = 37891, portSpan = 10, logger }) {
         return
       }
       const project = url.searchParams.get('project') ?? undefined
+      const category = url.searchParams.get('category') ?? undefined
       const keyword = url.searchParams.get('keyword') ?? undefined
-      const items = await store.list({ status, project, keyword })
+      const items = await store.list({ status, project, category, keyword })
       const counts = await store.counts()
       sendJson(res, 200, { ok: true, items, counts })
       return
@@ -150,6 +201,155 @@ export function createHubApi({ store, port = 37891, portSpan = 10, logger }) {
     if (match !== null && req.method === 'DELETE') {
       const todo = await store.remove(decodeURIComponent(match[1]))
       sendJson(res, 200, { ok: true, todo, counts: await store.counts() })
+      return
+    }
+
+    /* ------------------------------ knowledge base ------------------------------ */
+
+    const kb = knowledge
+    if (req.method === 'GET' && route === '/api/hub/knowledge/search') {
+      if (kb === undefined) {
+        sendJson(res, 503, { ok: false, error: 'knowledge store is not configured' })
+        return
+      }
+      const query = textParam(url.searchParams.get('q'))
+      const tag = textParam(url.searchParams.get('tag'))
+      const items = query === undefined ? [] : await kb.search({ query, tag, limit: intParam(url.searchParams.get('limit'), 8) })
+      sendJson(res, 200, { ok: true, query: query ?? '', items })
+      return
+    }
+
+    if (req.method === 'GET' && route === '/api/hub/knowledge') {
+      if (kb === undefined) {
+        sendJson(res, 503, { ok: false, error: 'knowledge store is not configured' })
+        return
+      }
+      const items = await kb.list({
+        keyword: textParam(url.searchParams.get('q')),
+        tag: textParam(url.searchParams.get('tag')),
+        limit: intParam(url.searchParams.get('limit'), 200),
+      })
+      sendJson(res, 200, { ok: true, items, tags: await kb.tags(), counts: await kb.counts() })
+      return
+    }
+
+    if (req.method === 'POST' && route === '/api/hub/knowledge') {
+      if (kb === undefined) {
+        sendJson(res, 503, { ok: false, error: 'knowledge store is not configured' })
+        return
+      }
+      const body = await readJsonBody(req)
+      const entry = await kb.add(body)
+      sendJson(res, 201, { ok: true, entry, counts: await kb.counts() })
+      return
+    }
+
+    const knowledgeMatch = /^\/api\/hub\/knowledge\/([^/]+)$/.exec(route)
+    if (knowledgeMatch !== null && kb !== undefined && req.method === 'PATCH') {
+      const body = await readJsonBody(req)
+      const entry = await kb.update(decodeURIComponent(knowledgeMatch[1]), body)
+      sendJson(res, 200, { ok: true, entry, counts: await kb.counts() })
+      return
+    }
+
+    if (knowledgeMatch !== null && kb !== undefined && req.method === 'DELETE') {
+      const entry = await kb.remove(decodeURIComponent(knowledgeMatch[1]))
+      sendJson(res, 200, { ok: true, entry, counts: await kb.counts() })
+      return
+    }
+
+    /* ---------------------------------- persona ---------------------------------- */
+
+    if (req.method === 'GET' && route === '/api/hub/persona') {
+      if (kb === undefined) {
+        sendJson(res, 503, { ok: false, error: 'knowledge store is not configured' })
+        return
+      }
+      sendJson(res, 200, { ok: true, ...await kb.getPersona() })
+      return
+    }
+
+    if (req.method === 'PUT' && route === '/api/hub/persona') {
+      if (kb === undefined) {
+        sendJson(res, 503, { ok: false, error: 'knowledge store is not configured' })
+        return
+      }
+      const body = await readJsonBody(req)
+      sendJson(res, 200, { ok: true, ...await kb.savePersona(body?.content) })
+      return
+    }
+
+    /* -------------------------- conversations (sessionQuery) -------------------------- */
+
+    if (req.method === 'GET' && route === '/api/hub/sessions') {
+      if (sessions === undefined || !sessions.available()) {
+        sendJson(res, 200, { ok: true, available: false, mode: 'list', items: [] })
+        return
+      }
+      const query = textParam(url.searchParams.get('query'))
+      const limit = intParam(url.searchParams.get('limit'), query === undefined ? 15 : 10)
+      const items = query === undefined
+        ? await sessions.list({ limit })
+        : await sessions.search({ query, limit })
+      sendJson(res, 200, { ok: true, available: true, mode: query === undefined ? 'list' : 'search', items })
+      return
+    }
+
+    const sessionMatch = /^\/api\/hub\/sessions\/([^/]+)$/.exec(route)
+    if (sessionMatch !== null && req.method === 'GET') {
+      if (sessions === undefined || !sessions.available()) {
+        sendJson(res, 503, { ok: false, error: 'session search is not available in this host', unavailable: true })
+        return
+      }
+      const limit = Math.min(200, Math.max(1, intParam(url.searchParams.get('limit'), 80)))
+      const detail = await sessions.read(decodeURIComponent(sessionMatch[1]), { limit })
+      sendJson(res, 200, { ok: true, ...detail })
+      return
+    }
+
+    /* ---------------------------------- reports ---------------------------------- */
+
+    /** Build one report from the current store contents. */
+    async function reportFor(params) {
+      const items = await store.list({ status: 'all' })
+      const entries = knowledge === undefined ? [] : await knowledge.list({ limit: 1000 })
+      return buildReport(items, entries, params)
+    }
+
+    if (req.method === 'GET' && route === '/api/hub/reports/preview') {
+      const report = await reportFor({
+        range: url.searchParams.get('range') ?? 'week',
+        offset: intParam(url.searchParams.get('offset'), 0),
+        category: textParam(url.searchParams.get('category')),
+        project: textParam(url.searchParams.get('project')),
+        lang: url.searchParams.get('lang') === 'en' ? 'en' : 'zh',
+      })
+      sendJson(res, 200, { ok: true, report })
+      return
+    }
+
+    if (req.method === 'GET' && route === '/api/hub/reports/file') {
+      const report = await readReport(store.vaultDir, url.searchParams.get('name') ?? '')
+      sendJson(res, 200, { ok: true, ...report })
+      return
+    }
+
+    if (req.method === 'GET' && route === '/api/hub/reports') {
+      sendJson(res, 200, { ok: true, items: await listReports(store.vaultDir) })
+      return
+    }
+
+    if (req.method === 'POST' && route === '/api/hub/reports') {
+      const body = await readJsonBody(req)
+      const report = await reportFor({
+        range: body?.range ?? 'week',
+        offset: intParam(body?.offset, 0),
+        category: textParam(body?.category),
+        project: textParam(body?.project),
+        lang: body?.lang === 'en' ? 'en' : 'zh',
+      })
+      const saved = await saveReport(store.vaultDir, report)
+      sendJson(res, 201, { ok: true, report, saved })
       return
     }
 

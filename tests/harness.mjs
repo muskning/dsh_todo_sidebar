@@ -32,52 +32,175 @@ const iso = (offsetDays, hour = 9) => {
 export const SAMPLE = [
   {
     id: 't-1', title: '逾期的高优先级任务', status: 'in_progress', priority: 'high',
-    project: '工作', dueAt: iso(-2), notes: '这是一段比较长的备注，用来验证展开后的换行，同时确认备注里有中文和标点时也不会破坏布局。',
+    project: '工作', category: '工作', dueAt: iso(-2), notes: '这是一段比较长的备注，用来验证展开后的换行，同时确认备注里有中文和标点时也不会破坏布局。',
     createdAt: iso(-6), updatedAt: iso(-1), completedAt: null,
   },
   {
     id: 't-2', title: '今天的普通任务', status: 'pending', priority: 'normal',
-    project: '生活', dueAt: iso(0), notes: null,
+    project: '生活', category: '生活', dueAt: iso(0), notes: null,
     createdAt: iso(-3), updatedAt: iso(-3), completedAt: null,
   },
   {
     id: 't-3', title: '没有项目也没有截止的低优先级任务', status: 'pending', priority: 'low',
-    project: null, dueAt: null, notes: '',
+    project: null, category: null, dueAt: null, notes: '',
     createdAt: iso(-1), updatedAt: iso(-1), completedAt: null,
   },
   {
     id: 't-4', title: '已经完成的任务', status: 'done', priority: 'normal',
-    project: '工作', dueAt: iso(-1), notes: null,
+    project: '工作', category: '工作', dueAt: iso(-1), notes: null,
     createdAt: iso(-8), updatedAt: iso(-1), completedAt: iso(-1),
   },
   {
     id: 't-5', title: '已取消的任务', status: 'canceled', priority: 'normal',
-    project: '生活', dueAt: iso(3), notes: null,
+    project: '生活', category: '生活', dueAt: iso(3), notes: null,
     createdAt: iso(-4), updatedAt: iso(-2), completedAt: iso(-2),
   },
   {
     id: 't-6', title: '下周到期的任务', status: 'pending', priority: 'normal',
-    project: '工作', dueAt: iso(6), notes: '补充说明',
+    project: '工作', category: '工作', dueAt: iso(6), notes: '补充说明',
     createdAt: iso(-2), updatedAt: iso(-2), completedAt: null,
   },
   {
     id: 't-7', title: '明天下午的评审', status: 'pending', priority: 'high',
-    project: '工作', dueAt: iso(1, 15), notes: null,
+    project: '工作', category: '学习', dueAt: iso(1, 15), notes: null,
     createdAt: iso(-1), updatedAt: iso(-1), completedAt: null,
   },
 ]
 
+/** Knowledge entries shaped like `GET /knowledge` items. */
+export const KNOWLEDGE = [
+  {
+    id: 'kb-1', title: 'DSH 插件回环 API 约定',
+    body: '插件宿主在 127.0.0.1 的 37891 起 10 个端口内监听，浏览器端探测 /api/hub/ping 确认身份。\n所有数据留在本机。',
+    tags: ['插件', 'API'], source: null, createdAt: iso(-9), updatedAt: iso(-2),
+  },
+  {
+    id: 'kb-2', title: '会话摘要：待办面板设计',
+    body: '- 提问：如何把待办统一到一个侧栏？\n- 结论：四个视图加分类分组，知识库和报告共享同一个存储。',
+    tags: ['会话摘要', '设计'], source: 'session:s-1', createdAt: iso(-3), updatedAt: iso(-3),
+  },
+  {
+    id: 'kb-3', title: '发布检查清单',
+    body: '1. node --check 全部宿主文件\n2. smoke / render\n3. 截图逐张审查',
+    tags: ['发布'], source: null, createdAt: iso(-1), updatedAt: iso(-1),
+  },
+]
+
+/** Prior conversations shaped like `GET /sessions` items. */
+export const SESSIONS = [
+  { id: 's-1', title: '待办面板四视图改造', createdAt: iso(-3), updatedAt: iso(-1), cwd: 'E:/gitees/localharness' },
+  { id: 's-2', title: '会话检索服务调研', createdAt: iso(-6), updatedAt: iso(-5), cwd: null },
+  { id: 's-3', title: null, createdAt: iso(-8), updatedAt: iso(-8), cwd: null },
+]
+
+/** One conversation shaped like `GET /sessions/:id`. */
+export const SESSION_DETAIL = {
+  id: 's-1',
+  title: '待办面板四视图改造',
+  createdAt: iso(-3),
+  messages: [
+    { role: 'user', time: NOW - 3 * 86400000, text: '把侧栏统一成一个待办面板：概览、清单、日历、甘特图。' },
+    { role: 'assistant', time: NOW - 3 * 86400000 + 60000, text: '已实现四视图；日历拆成月/周两种模式，分组支持折叠。' },
+    { role: 'user', time: NOW - 86400000, text: '再加分类和报告。' },
+    { role: 'assistant', time: NOW - 86400000 + 60000, text: '分类字段已贯通 store/API/工具/UI；周报按月报年报都可生成 Markdown。' },
+  ],
+  excerpt: '- 提问：把侧栏统一成一个待办面板：概览、清单、日历、甘特图。\n- 结论：分类字段已贯通 store/API/工具/UI；周报按月报年报都可生成 Markdown。',
+  transcript: '用户：把侧栏统一成一个待办面板：概览、清单、日历、甘特图。\n助手：已实现四视图；日历拆成月/周两种模式，分组支持折叠。',
+  truncated: false,
+}
+
+/** A week report shaped like `buildReport`'s payload. */
+export const REPORT = {
+  range: 'week',
+  offset: 0,
+  label: '2026 年第 50 周',
+  fileBase: '2026-W50',
+  rangeLine: '12-07 至 12-13',
+  start: iso(-7), end: iso(0),
+  scope: { category: null, project: null },
+  dimension: 'category',
+  stats: { done: 1, created: 3, canceled: 1, dueOpen: 2, overdue: 1, active: 4 },
+  groups: [
+    {
+      key: '工作', label: '工作', doneCount: 1, openCount: 2,
+      done: [{ id: 't-4', title: '已经完成的任务', completedAt: iso(-1), priority: 'normal' }],
+      open: [
+        { id: 't-1', title: '逾期的高优先级任务', dueAt: iso(-2), priority: 'high', status: 'in_progress' },
+        { id: 't-6', title: '下周到期的任务', dueAt: iso(6), priority: 'normal', status: 'pending' },
+      ],
+    },
+    {
+      key: '学习', label: '学习', doneCount: 0, openCount: 1,
+      done: [],
+      open: [{ id: 't-7', title: '明天下午的评审', dueAt: iso(1, 15), priority: 'high', status: 'pending' }],
+    },
+  ],
+  highlights: [
+    { id: 't-1', title: '逾期的高优先级任务', dueAt: iso(-2), status: 'in_progress' },
+    { id: 't-7', title: '明天下午的评审', dueAt: iso(1, 15), status: 'pending' },
+  ],
+  digests: [{ id: 'kb-2', title: '会话摘要：待办面板设计', createdAt: iso(-3) }],
+  markdown: '# 2026 年第 50 周 总结\n',
+}
+
+/** A month report so the period controls show a matching label in previews. */
+export const REPORT_MONTH = {
+  ...REPORT,
+  range: 'month',
+  label: '2026 年 12 月',
+  fileBase: '2026-12',
+  rangeLine: '12-01 至 12-31',
+}
+
+/** The about-me doc shown on the home peek and the memory tab. */
+export const PERSONA = '我是 ning，独立开发者。\n偏好中文沟通与确定性交付；当前目标是先把自己的 dsh 做成个人档案中心。'
+
+/** Saved report files shaped like `GET /reports` items. */
+export const SAVED_REPORTS = [
+  { name: '2026-W50.md', size: 1200, updatedAt: iso(-1) },
+  { name: '2026-11.md', size: 900, updatedAt: iso(-20) },
+]
+
+/** A loaded report file shaped like `GET /reports/file`. */
+export const REPORT_FILE = { name: '2026-W50.md', content: '# 2026 年第 50 周 总结\n\n- 完成：1\n' }
+
 /** Force the component's own state so SSR can reach views it normally polls into. */
-function makeReact(ReactReal, view, groupBy, expandedId, calMode, collapsedGroup) {
+function makeReact(ReactReal, view, groupBy, expandedId, calMode, collapsedGroup, extra) {
   const week = calMode === 'week'
   const forced = {
-    0: 'ready', 1: SAMPLE, 2: { markdownPath: '~/dsh-vault/TODO.md' },
+    0: 'ready', 1: SAMPLE,
+    2: { markdownPath: '~/dsh-vault/TODO.md', knowledgePath: '~/dsh-vault/knowledge.json', reportsDir: '~/dsh-vault/reports' },
     7: view, 8: 'active', 9: groupBy, 10: '',
     11: week ? new Date(NOW) : new Date(new Date(NOW).getFullYear(), new Date(NOW).getMonth(), 1),
     12: new Date(NOW).toISOString().slice(0, 10),
     13: calMode ?? 'month',
     14: 4,
     15: expandedId ?? null,
+    17: extra.knowledgeMode ?? 'entries',
+    18: KNOWLEDGE,
+    19: ['会话摘要', '发布', '插件', '设计'],
+    20: '',
+    21: null,
+    22: 'ready',
+    23: extra.knowledgeOpenId ?? null,
+    24: extra.knowledgeForm ?? null,
+    25: { title: '会话摘要：待办面板设计', tags: '会话摘要, 设计', body: '- 提问：如何把待办统一到一个侧栏？\n- 结论：四个视图加分类分组。' },
+    26: SESSIONS,
+    27: '',
+    28: true,
+    29: 'ready',
+    30: SESSION_DETAIL,
+    31: extra.reportRange ?? 'week',
+    32: extra.reportOffset ?? 0,
+    33: '',
+    34: extra.reportRange === 'month' ? REPORT_MONTH : REPORT,
+    35: 'ready',
+    36: SAVED_REPORTS,
+    37: extra.reportView ?? null,
+    38: extra.taskMode ?? 'list',
+    39: extra.personaContent ?? PERSONA,
+    40: extra.personaDraft ?? extra.personaContent ?? PERSONA,
+    41: 'ready',
   }
   if (collapsedGroup !== undefined) forced[16] = new Set([collapsedGroup])
   let index = 0
@@ -92,7 +215,7 @@ function makeReact(ReactReal, view, groupBy, expandedId, calMode, collapsedGroup
 }
 
 /** Mount the plugin with a fake ctx and return its registered tab body. */
-export function loadPanel(React, view, groupBy, expandedId, calMode, collapsedGroup) {
+export function loadPanel(React, view, groupBy, expandedId, calMode, collapsedGroup, extra = {}) {
   const source = readFileSync(resolve(here, '../client.js'), 'utf8')
   let definition = null
   const window = {
@@ -130,7 +253,7 @@ export function loadPanel(React, view, groupBy, expandedId, calMode, collapsedGr
     sidebarRightTabs: { register() { return () => {} } },
   }
   definition.factory((name) => {
-    if (name === 'react') return makeReact(React, view, groupBy, expandedId, calMode, collapsedGroup)
+    if (name === 'react') return makeReact(React, view, groupBy, expandedId, calMode, collapsedGroup, extra)
     throw new Error(`unexpected require: ${name}`)
   }).apply(ctx)
   if (component === null) throw new Error('client.js did not register the tab body')
@@ -138,10 +261,19 @@ export function loadPanel(React, view, groupBy, expandedId, calMode, collapsedGr
 }
 
 export const VIEWS = [
-  ['overview', 'time', ['今天', '近 7 天完成', '即将到期']],
-  ['todos', 'time', ['按时间', '已逾期', '逾期的高优先级任务', 'tsw-group-chevron']],
-  ['todos', 'project', ['按项目', '未分组']],
-  ['calendar', 'time', ['tsw-cal-event', '今天']],
-  ['calendar', 'time', ['tsw-week-strip', 'tsw-week-day'], 'week'],
-  ['gantt', 'time', ['tsw-gantt-bar', 'tsw-gantt-today', 'tsw-gantt-legend']],
+  ['home', 'time', ['今天', '近 7 天完成', '即将到期', '关于我', '最近记忆', 'tsw-tab']],
+  ['tasks', 'time', ['按时间', '已逾期', '逾期的高优先级任务', 'tsw-group-chevron']],
+  ['tasks', 'project', ['按项目', '未分组']],
+  ['tasks', 'category', ['按分类', '未分类']],
+  ['tasks', 'time', ['tsw-cal-event', '今天'], undefined, { taskMode: 'calendar' }],
+  ['tasks', 'time', ['tsw-week-strip', 'tsw-week-day'], 'week', { taskMode: 'calendar' }],
+  ['tasks', 'time', ['tsw-gantt-bar', 'tsw-gantt-today', 'tsw-gantt-legend'], undefined, { taskMode: 'gantt' }],
+  ['memory', 'time', ['知识库', '对话', '关于我', '会话摘要', 'tsw-kb-card', '发布检查清单']],
+  ['memory', 'time', ['tsw-kb-title'], undefined, { knowledgeOpenId: 'kb-2' }],
+  ['memory', 'time', ['tsw-form', '正文（支持 Markdown）'], undefined, { knowledgeForm: 'new' }],
+  ['memory', 'time', ['搜索所有对话', 'tsw-session', '待办面板四视图改造'], undefined, { knowledgeMode: 'sessions' }],
+  ['memory', 'time', ['tsw-digest', 'tsw-msg', '存为知识'], undefined, { knowledgeMode: 'sessions', knowledgeOpenId: 's-1' }],
+  ['memory', 'time', ['tsw-form', 'persona.md', '保存关于我', '让 Agent 帮我整理'], undefined, { knowledgeMode: 'persona' }],
+  ['tasks', 'time', ['周报', 'tsw-stats', '已保存的报告', '2026-W50.md'], undefined, { taskMode: 'reports' }],
+  ['tasks', 'time', ['月报', 'tsw-report-group'], undefined, { taskMode: 'reports', reportRange: 'month' }],
 ]

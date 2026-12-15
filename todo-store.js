@@ -107,6 +107,7 @@ function normalizeStored(raw) {
     title,
     status,
     priority,
+    category: cleanText(raw.category),
     project: cleanText(raw.project),
     dueAt: typeof raw.dueAt === 'string' && raw.dueAt.length > 0 ? raw.dueAt : null,
     notes: cleanText(raw.notes),
@@ -221,6 +222,7 @@ export class TodoStore {
         title,
         status: done ? 'done' : 'pending',
         priority: 'normal',
+        category: null,
         project: null,
         dueAt: null,
         notes: null,
@@ -258,20 +260,24 @@ export class TodoStore {
     return run
   }
 
-  /** Load, filter, and sort a copy of the list. `keyword` matches id, title, project, and notes. */
-  async list({ status = 'active', project, keyword } = {}) {
+  /** Load, filter, and sort a copy of the list. `keyword` matches id, title, category, project, and notes. */
+  async list({ status = 'active', category, project, keyword } = {}) {
     await this.ensureLoaded()
     if (!FILTERS.includes(status)) throw new TodoInputError(`status must be one of ${FILTERS.join('/')}`)
     let items = this.items
     if (status === 'active') items = items.filter(item => ACTIVE_STATUSES.has(item.status))
     else if (status !== 'all') items = items.filter(item => item.status === status)
+    if (typeof category === 'string' && category.trim().length > 0) {
+      const needle = category.trim().toLowerCase()
+      items = items.filter(item => (item.category ?? '').toLowerCase() === needle)
+    }
     if (typeof project === 'string' && project.trim().length > 0) {
       const needle = project.trim().toLowerCase()
       items = items.filter(item => (item.project ?? '').toLowerCase() === needle)
     }
     if (typeof keyword === 'string' && keyword.trim().length > 0) {
       const needle = keyword.trim().toLowerCase()
-      items = items.filter(item => [item.id, item.title, item.project ?? '', item.notes ?? '']
+      items = items.filter(item => [item.id, item.title, item.category ?? '', item.project ?? '', item.notes ?? '']
         .some(text => text.toLowerCase().includes(needle)))
     }
     return sortForDisplay(items).map(item => ({ ...item }))
@@ -293,6 +299,7 @@ export class TodoStore {
     const title = normalizeTitle(input.title)
     const dueAt = normalizeDue(input.dueAt)
     const priority = normalizePriority(input.priority)
+    const category = cleanText(input.category)
     const project = cleanText(input.project)
     const notes = cleanText(input.notes)
     return this.enqueue(async () => {
@@ -302,6 +309,7 @@ export class TodoStore {
         title,
         status: 'pending',
         priority,
+        category,
         project,
         dueAt,
         notes,
@@ -332,6 +340,7 @@ export class TodoStore {
     const title = patch.title === undefined ? undefined : normalizeTitle(patch.title)
     const dueAt = patch.dueAt === undefined ? undefined : normalizeDue(patch.dueAt)
     const priority = patch.priority === undefined ? undefined : normalizePriority(patch.priority)
+    const category = patch.category === undefined ? undefined : cleanText(patch.category)
     const project = patch.project === undefined ? undefined : cleanText(patch.project)
     const notes = patch.notes === undefined ? undefined : cleanText(patch.notes)
     return this.enqueue(async () => {
@@ -339,6 +348,7 @@ export class TodoStore {
       const now = new Date(this.now()).toISOString()
       if (title !== undefined) item.title = title
       if (priority !== undefined) item.priority = priority
+      if (category !== undefined) item.category = category
       if (project !== undefined) item.project = project
       if (dueAt !== undefined) item.dueAt = dueAt
       if (notes !== undefined) item.notes = notes
@@ -405,6 +415,7 @@ function lineTitle(item) {
 /** Indented metadata and note lines under one bullet. */
 function lineMeta(item) {
   const parts = []
+  if (item.category !== null) parts.push(`分类 ${item.category}`)
   if (item.project !== null) parts.push(`项目 ${item.project}`)
   if (item.dueAt !== null) parts.push(`截止 ${formatLocal(item.dueAt)}`)
   const lines = []

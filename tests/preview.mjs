@@ -15,18 +15,27 @@ if (!hasReact()) {
 const { React, renderToStaticMarkup } = loadReact()
 
 const PANELS = [
-  ['概览', { view: 'overview' }],
-  ['待办（按时间）', { view: 'todos' }],
-  ['待办（折叠一组）', { view: 'todos', collapsedGroup: 'time:bucket.overdue' }],
-  ['待办（按项目）', { view: 'todos', groupBy: 'project' }],
-  ['待办（展开详情）', { view: 'todos', expandedId: 't-1' }],
-  ['日历（月）', { view: 'calendar' }],
-  ['日历（周）', { view: 'calendar', calMode: 'week' }],
-  ['甘特图', { view: 'gantt' }],
+  ['首页（概览）', { view: 'home' }],
+  ['事项（列表）', { view: 'tasks' }],
+  ['事项（折叠一组）', { view: 'tasks', collapsedGroup: 'time:bucket.overdue' }],
+  ['事项（按项目）', { view: 'tasks', groupBy: 'project' }],
+  ['事项（按分类）', { view: 'tasks', groupBy: 'category' }],
+  ['事项（展开详情）', { view: 'tasks', expandedId: 't-1' }],
+  ['事项 · 日历（月）', { view: 'tasks', extra: { taskMode: 'calendar' } }],
+  ['事项 · 日历（周）', { view: 'tasks', calMode: 'week', extra: { taskMode: 'calendar' } }],
+  ['事项 · 甘特图', { view: 'tasks', extra: { taskMode: 'gantt' } }],
+  ['记忆（知识库）', { view: 'memory' }],
+  ['记忆（知识展开）', { view: 'memory', extra: { knowledgeOpenId: 'kb-2' } }],
+  ['记忆（知识新建）', { view: 'memory', extra: { knowledgeForm: 'new' } }],
+  ['记忆（对话列表）', { view: 'memory', extra: { knowledgeMode: 'sessions' } }],
+  ['记忆（对话详情）', { view: 'memory', extra: { knowledgeMode: 'sessions', knowledgeOpenId: 's-1' } }],
+  ['记忆（关于我）', { view: 'memory', extra: { knowledgeMode: 'persona' } }],
+  ['事项 · 报告（周）', { view: 'tasks', extra: { taskMode: 'reports' } }],
+  ['事项 · 报告（月）', { view: 'tasks', extra: { taskMode: 'reports', reportRange: 'month' } }],
 ]
 
 const markup = PANELS.map(([caption, options]) => {
-  const { component } = loadPanel(React, options.view, options.groupBy ?? 'time', options.expandedId, options.calMode, options.collapsedGroup)
+  const { component } = loadPanel(React, options.view, options.groupBy ?? 'time', options.expandedId, options.calMode, options.collapsedGroup, options.extra ?? {})
   const body = renderToStaticMarkup(React.createElement(component, { sessionId: 'preview', t: undefined }))
   return `<figure class="panel-wrap"><figcaption>${caption}</figcaption><div class="panel">${body}</div></figure>`
 }).join('\n')

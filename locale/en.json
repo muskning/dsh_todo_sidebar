@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Personal hub (todos)",
-    "description": "Right-sidebar personal hub: a complete personal todo app — dashboard, grouped time-ordered list, month/week calendar and gantt, created by talking to the agent and handed off with status write-back.",
+    "title": "Personal hub (home · things · memory)",
+    "description": "Right-sidebar personal archive with three bottom tabs: Home (overview, about me, recent memory), Things (todos with categories and grouping, calendar, gantt, week/month/year reports), and Memory (knowledge base, cross-conversation recall, persona); twelve agent tools read and write one vault.",
     "detail": "docs/DETAIL.md"
   }
 }

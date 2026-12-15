@@ -16,13 +16,52 @@ window.__ModuleLoader__.load({
     const REFRESH_MS = 4000
     const DAY_MS = 86400000
 
-    /** Four views: the dashboard, the time-ordered list, the calendar, the gantt. */
-    const NAV = [
-      ['overview', 'nav.overview'],
-      ['todos', 'nav.todos'],
-      ['calendar', 'nav.calendar'],
-      ['gantt', 'nav.gantt'],
+    /**
+     * Three bottom tabs, phone-app style: the overview home, the things board
+     * (todos/calendar/gantt/reports), and memory (knowledge/conversations/persona).
+     */
+    const TABS = [
+      ['home', 'tab.home', HomeIcon],
+      ['tasks', 'tab.tasks', TasksIcon],
+      ['memory', 'tab.memory', MemoryIcon],
     ]
+
+    /** 19px inline glyphs for the bottom tabs, drawn on currentColor. */
+    const svg = (...children) => h('svg', {
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.7,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': 'true',
+    }, ...children)
+
+    function HomeIcon() {
+      return svg(
+        h('path', { d: 'M4 10.5 12 4l8 6.5' }),
+        h('path', { d: 'M6 9.5V20h12V9.5' }),
+        h('path', { d: 'M10 20v-5h4v5' }),
+      )
+    }
+
+    function TasksIcon() {
+      return svg(
+        h('path', { d: 'm4 6.5 1.5 1.5L8 5.5' }),
+        h('path', { d: 'm4 12.5 1.5 1.5L8 11.5' }),
+        h('path', { d: 'm4 18.5 1.5 1.5L8 17.5' }),
+        h('path', { d: 'M11 7h9' }),
+        h('path', { d: 'M11 13h9' }),
+        h('path', { d: 'M11 19h9' }),
+      )
+    }
+
+    function MemoryIcon() {
+      return svg(
+        h('path', { d: 'M12 3.5 13.7 8 18 9.7 13.7 11.4 12 15.9 10.3 11.4 6 9.7 10.3 8z' }),
+        h('path', { d: 'm18.4 15.4.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z' }),
+      )
+    }
 
     /** Time buckets shared by the list grouping and the dashboard. */
     const BUCKETS = ['bucket.overdue', 'bucket.today', 'bucket.tomorrow', 'bucket.week', 'bucket.later', 'bucket.none']
@@ -32,14 +71,17 @@ window.__ModuleLoader__.load({
       zh: {
         'type.label': '个人中心',
         'guide.title': '个人中心',
-        'guide.description': '完整的个人待办：数据概览、按时间排列的清单、日历与甘特图，一键交给 Agent 执行并自动回写',
-        'panel.title': '待办',
+        'guide.description': '个人档案中心：首页概览，事项（待办/日历/甘特/报告），记忆（知识库/对话/关于我），一键交给 Agent 执行并自动回写',
+        'panel.title': '个人中心',
         'badge': '{count} 未完成',
         'badge.title': '未完成 {active} · 进行中 {inProgress} · 已完成 {done} · 逾期 {overdue}',
-        'nav.overview': '概览',
-        'nav.todos': '待办',
-        'nav.calendar': '日历',
-        'nav.gantt': '甘特图',
+        'tab.home': '首页',
+        'tab.tasks': '事项',
+        'tab.memory': '记忆',
+        'tasks.list': '列表',
+        'tasks.calendar': '日历',
+        'tasks.gantt': '甘特图',
+        'tasks.reports': '报告',
         'stat.active': '未完成',
         'stat.inProgress': '进行中',
         'stat.done': '已完成',
@@ -56,17 +98,26 @@ window.__ModuleLoader__.load({
         'overview.upcomingEmpty': '没有设定截止时间的待办',
         'overview.projects': '项目',
         'overview.projectsEmpty': '还没有项目标签',
+        'overview.categories': '分类',
+        'overview.categoriesEmpty': '还没有分类',
         'overview.empty': '还没有待办。在对话里说「提醒我…」就会创建',
+        'home.persona': '关于我',
+        'home.personaEmpty': '还没有自我介绍。到「记忆 → 关于我」写下你自己，Agent 会更懂你',
+        'home.memory': '最近记忆',
+        'home.memoryEmpty': '还没有记忆条目。知识条目和会话摘要都会出现在这里',
+        'home.viewAll': '查看全部记忆',
         'list.search': '搜索标题 / 项目 / 备注',
         'list.status.active': '未完成',
         'list.status.all': '全部',
         'list.status.done': '已完成',
         'group.time': '按时间',
         'group.project': '按项目',
+        'group.category': '按分类',
         'group.priority': '按优先级',
         'group.status': '按状态',
         'group.none': '不分组',
         'group.noProject': '未分组',
+        'group.noCategory': '未分类',
         'bucket.overdue': '已逾期',
         'bucket.today': '今天',
         'bucket.tomorrow': '明天',
@@ -140,18 +191,98 @@ window.__ModuleLoader__.load({
         'notice.sendFailed': '当前会话输入框暂不可用',
         'notice.failed': '操作失败：{error}',
         'confirm.delete': '删除这条待办？',
+        'knowledge.entries': '知识库',
+        'knowledge.sessions': '对话',
+        'knowledge.persona': '关于我',
+        'knowledge.search': '搜索标题 / 正文 / 标签',
+        'knowledge.add': '新建',
+        'knowledge.empty': '知识库还是空的。在这里新建，或让 Agent 把会话摘要存进来',
+        'knowledge.loading': '正在读取知识库…',
+        'knowledge.allTags': '全部',
+        'knowledge.formTitle': '标题',
+        'knowledge.formTags': '标签，用逗号分隔',
+        'knowledge.formBody': '正文（支持 Markdown）',
+        'knowledge.save': '保存',
+        'knowledge.cancel': '取消',
+        'knowledge.edit': '编辑',
+        'knowledge.delete': '删除',
+        'knowledge.inject': '填入会话',
+        'knowledge.source': '来源',
+        'knowledge.updated': '更新于 {date}',
+        'knowledge.snippetEmpty': '（没有正文预览）',
+        'knowledge.fromSession': '会话摘要',
+        'confirm.knowledgeDelete': '删除这条知识？',
+        'notice.kbSaved': '已保存到知识库',
+        'notice.kbDeleted': '已删除知识',
+        'persona.hint': '这段自我介绍保存在 vault 的 persona.md，Agent 会读取它来了解你。',
+        'persona.placeholder': '我是谁、我在做什么、我的偏好和当前目标…',
+        'persona.loading': '正在读取关于我…',
+        'persona.save': '保存关于我',
+        'persona.agent': '让 Agent 帮我整理',
+        'notice.personaSaved': '已保存关于我',
+        'sessions.search': '搜索所有对话',
+        'sessions.empty': '还没有可读取的对话',
+        'sessions.unavailable': '当前宿主未提供会话检索服务',
+        'sessions.loading': '正在读取对话…',
+        'sessions.untitled': '未命名会话',
+        'sessions.role.user': '用户',
+        'sessions.role.assistant': '助手',
+        'sessions.digest': '存为知识',
+        'sessions.agent': '让 Agent 总结',
+        'sessions.inject': '填入会话',
+        'sessions.excerpt': '摘要摘录',
+        'sessions.truncated': '内容较长，仅保留开头与近期消息',
+        'notice.digestSaved': '已存为知识',
+        'report.week': '周报',
+        'report.month': '月报',
+        'report.year': '年报',
+        'report.scopeAll': '全部分类 / 项目',
+        'report.categories': '分类',
+        'report.projects': '项目',
+        'report.done': '完成',
+        'report.created': '新增',
+        'report.dueOpen': '到期未完成',
+        'report.overdue': '逾期',
+        'report.loading': '正在生成总结…',
+        'report.empty': '这个时间范围没有可总结的待办',
+        'report.save': '保存 Markdown',
+        'report.inject': '交给 Agent',
+        'report.savedList': '已保存的报告',
+        'report.noSaved': '还没有保存过报告',
+        'report.view': '查看',
+        'report.close': '关闭',
+        'report.progress': '进展',
+        'report.watch': '关注',
+        'report.digests': '会话摘记',
+        'report.openItem': '查看这条待办',
+        'notice.reportSaved': '报告已保存',
+        'action.prev': '上一期',
+        'action.next': '下一期',
+        'action.back': '返回',
+        'prompt.kbEntryTitle': '【知识】{title}',
+        'prompt.kbEntryInstruction': '这是个人知识库中的资料，请参考它继续当前任务。',
+        'prompt.sessionTitle': '【会话总结】{title}',
+        'prompt.sessionInstruction': '请总结这段历史对话：目标、关键结论、产出的文件或代码、遗留问题。总结完成后调用 hub_kb_add 保存，title 使用「会话摘要：{title}」，tags 包含「会话摘要」，source 使用 {source}。',
+        'prompt.sessionBody': '会话摘录：\n{transcript}',
+        'prompt.reportTitle': '【周期总结】{label}',
+        'prompt.reportInstruction': '以下是个人中心根据待办自动生成的周期总结。请整理成面向用户的总结：先给结论与关键进展，再列未完成与风险，最后给建议。不要修改统计数字。',
+        'prompt.personaTitle': '【整理关于我】',
+        'prompt.personaInstruction': '请先调用 hub_persona_read 读取我当前的自我介绍，再结合 hub_kb_list 与 hub_session_search 回顾我的记忆和历史对话，最后用 hub_persona_update 更新 persona：写明我是谁、关注什么、做事偏好与当前目标，用第一人称分条。',
       },
       en: {
         'type.label': 'Personal hub',
         'guide.title': 'Personal hub',
-        'guide.description': 'A complete personal todo app: dashboard, a time-ordered list, calendar and gantt, with one-click hand-off to the agent',
-        'panel.title': 'Todos',
+        'guide.description': 'A personal archive: a home dashboard, things (todos, calendar, gantt, reports), and memory (knowledge, conversations, about me), with one-click hand-off to the agent',
+        'panel.title': 'Personal hub',
         'badge': '{count} open',
         'badge.title': 'Open {active} · In progress {inProgress} · Done {done} · Overdue {overdue}',
-        'nav.overview': 'Overview',
-        'nav.todos': 'Todos',
-        'nav.calendar': 'Calendar',
-        'nav.gantt': 'Gantt',
+        'tab.home': 'Home',
+        'tab.tasks': 'Things',
+        'tab.memory': 'Memory',
+        'tasks.list': 'List',
+        'tasks.calendar': 'Calendar',
+        'tasks.gantt': 'Gantt',
+        'tasks.reports': 'Reports',
         'stat.active': 'Open',
         'stat.inProgress': 'In progress',
         'stat.done': 'Done',
@@ -168,17 +299,26 @@ window.__ModuleLoader__.load({
         'overview.upcomingEmpty': 'No open todos with a due date',
         'overview.projects': 'Projects',
         'overview.projectsEmpty': 'No project labels yet',
+        'overview.categories': 'Categories',
+        'overview.categoriesEmpty': 'No categories yet',
         'overview.empty': 'No todos yet. Say "remind me…" in the chat to create one',
+        'home.persona': 'About me',
+        'home.personaEmpty': 'No self-introduction yet. Add one under Memory → About me so the agent understands you',
+        'home.memory': 'Recent memory',
+        'home.memoryEmpty': 'No memory entries yet. Knowledge notes and session digests will show up here',
+        'home.viewAll': 'View all memory',
         'list.search': 'Search title / project / notes',
         'list.status.active': 'Open',
         'list.status.all': 'All',
         'list.status.done': 'Done',
         'group.time': 'By time',
         'group.project': 'By project',
+        'group.category': 'By category',
         'group.priority': 'By priority',
         'group.status': 'By status',
         'group.none': 'No grouping',
         'group.noProject': 'No project',
+        'group.noCategory': 'No category',
         'bucket.overdue': 'Overdue',
         'bucket.today': 'Today',
         'bucket.tomorrow': 'Tomorrow',
@@ -252,19 +392,100 @@ window.__ModuleLoader__.load({
         'notice.sendFailed': 'The current conversation input is unavailable',
         'notice.failed': 'Action failed: {error}',
         'confirm.delete': 'Delete this todo?',
+        'knowledge.entries': 'Knowledge',
+        'knowledge.sessions': 'Conversations',
+        'knowledge.persona': 'About me',
+        'knowledge.search': 'Search title / body / tags',
+        'knowledge.add': 'New',
+        'knowledge.empty': 'The knowledge base is empty. Add a note here, or let the agent save a conversation digest',
+        'knowledge.loading': 'Loading the knowledge base…',
+        'knowledge.allTags': 'All',
+        'knowledge.formTitle': 'Title',
+        'knowledge.formTags': 'Tags, comma separated',
+        'knowledge.formBody': 'Body (Markdown is welcome)',
+        'knowledge.save': 'Save',
+        'knowledge.cancel': 'Cancel',
+        'knowledge.edit': 'Edit',
+        'knowledge.delete': 'Delete',
+        'knowledge.inject': 'Fill into chat',
+        'knowledge.source': 'Source',
+        'knowledge.updated': 'Updated {date}',
+        'knowledge.snippetEmpty': '(No body preview)',
+        'knowledge.fromSession': 'Session digest',
+        'confirm.knowledgeDelete': 'Delete this knowledge entry?',
+        'notice.kbSaved': 'Saved to the knowledge base',
+        'notice.kbDeleted': 'Knowledge deleted',
+        'persona.hint': 'This self-introduction lives in persona.md inside the vault; the agent reads it to understand you.',
+        'persona.placeholder': 'Who I am, what I work on, my preferences and current goals…',
+        'persona.loading': 'Loading about me…',
+        'persona.save': 'Save about me',
+        'persona.agent': 'Ask the agent to organize it',
+        'notice.personaSaved': 'About me saved',
+        'sessions.search': 'Search all conversations',
+        'sessions.empty': 'No conversations are readable yet',
+        'sessions.unavailable': 'This host does not expose session search',
+        'sessions.loading': 'Loading conversations…',
+        'sessions.untitled': 'Untitled session',
+        'sessions.role.user': 'User',
+        'sessions.role.assistant': 'Assistant',
+        'sessions.digest': 'Save as knowledge',
+        'sessions.agent': 'Ask the agent to summarize',
+        'sessions.inject': 'Fill into chat',
+        'sessions.excerpt': 'Quick excerpt',
+        'sessions.truncated': 'Long conversation: only the opening and recent messages are kept',
+        'notice.digestSaved': 'Saved as knowledge',
+        'report.week': 'Week',
+        'report.month': 'Month',
+        'report.year': 'Year',
+        'report.scopeAll': 'All categories / projects',
+        'report.categories': 'Categories',
+        'report.projects': 'Projects',
+        'report.done': 'Done',
+        'report.created': 'Created',
+        'report.dueOpen': 'Due, open',
+        'report.overdue': 'Overdue',
+        'report.loading': 'Building the report…',
+        'report.empty': 'No todos to summarize in this period',
+        'report.save': 'Save Markdown',
+        'report.inject': 'Hand to the agent',
+        'report.savedList': 'Saved reports',
+        'report.noSaved': 'No reports saved yet',
+        'report.view': 'View',
+        'report.close': 'Close',
+        'report.progress': 'Progress',
+        'report.watch': 'Watchlist',
+        'report.digests': 'Conversation digests',
+        'report.openItem': 'Open this todo',
+        'notice.reportSaved': 'Report saved',
+        'action.prev': 'Previous',
+        'action.next': 'Next',
+        'action.back': 'Back',
+        'prompt.kbEntryTitle': '[Knowledge] {title}',
+        'prompt.kbEntryInstruction': 'This is reference material from the personal knowledge base. Use it for the current task.',
+        'prompt.sessionTitle': '[Session summary] {title}',
+        'prompt.sessionInstruction': 'Summarize this prior conversation: goal, key conclusions, files or code produced, and open questions. When done, call hub_kb_add to save it with title "会话摘要：{title}", tags including 会话摘要, and source {source}.',
+        'prompt.sessionBody': 'Transcript excerpt:\n{transcript}',
+        'prompt.reportTitle': '[Period report] {label}',
+        'prompt.reportInstruction': 'The personal hub generated this deterministic period report from the todos. Turn it into a readable summary: conclusions and progress first, then open items and risks, then suggestions. Do not change the numbers.',
+        'prompt.personaTitle': '[Organize about me]',
+        'prompt.personaInstruction': 'First call hub_persona_read to read my current self-introduction, then review my memory and prior conversations with hub_kb_list and hub_session_search, and finally update the persona with hub_persona_update: who I am, what I care about, working preferences, and current goals, in the first person.',
       },
     }
 
     /** One self-contained stylesheet: cards, segmented nav, dots, gantt, all on theme tokens. */
     const CSS = `
-.tsw-root { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 100%; min-width: 0; height: 100%; min-height: 0; padding: 14px 12px 10px; overflow: hidden; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 1.5; }
+.tsw-root { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 100%; min-width: 0; height: 100%; min-height: 0; padding: 14px 12px 0; overflow: hidden; box-sizing: border-box; color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 1.5; }
 .tsw-header { display: flex; flex: none; align-items: baseline; justify-content: space-between; gap: 8px; }
 .tsw-title { font-size: 15px; font-weight: 600; letter-spacing: 0.01em; }
 .tsw-badge { font-size: 11px; font-weight: 400; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
-.tsw-nav { display: flex; flex: none; gap: 2px; padding: 2px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 9px; }
-.tsw-nav-btn { flex: 1 1 0; min-width: 0; padding: 5px 4px; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; background: transparent; border: 0; border-radius: 7px; }
-.tsw-nav-btn:hover { color: var(--dsw-alias-label-primary); }
-.tsw-nav-btn[data-active="true"] { color: var(--dsw-alias-label-primary); font-weight: 500; background: var(--dsw-alias-state-business-tertiary); }
+.tsw-tabs { display: flex; flex: none; gap: 4px; margin: 0 -12px; padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--dsw-alias-bg-layer-1); border-top: 0.5px solid var(--dsw-alias-border-l3); }
+.tsw-tab { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 2px 3px; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 10.5px; cursor: pointer; background: transparent; border: 0; border-radius: 9px; }
+.tsw-tab:hover { color: var(--dsw-alias-label-primary); }
+.tsw-tab svg { width: 19px; height: 19px; }
+.tsw-tab[data-active="true"] { color: var(--dsw-alias-state-business-primary); }
+.tsw-tab[data-active="true"] span { font-weight: 600; }
+.tsw-memo { display: block; width: 100%; padding: 8px 10px; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11.5px; line-height: 1.6; text-align: left; white-space: pre-wrap; word-break: break-word; cursor: pointer; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 10px; }
+.tsw-memo:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l4); }
 .tsw-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; padding-right: 2px; overflow-y: auto; overscroll-behavior: contain; }
 .tsw-hero { display: flex; flex: none; flex-direction: column; gap: 12px; padding: 14px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 14px; }
 .tsw-hero-row { display: flex; gap: 12px; align-items: center; }
@@ -359,7 +580,7 @@ window.__ModuleLoader__.load({
 .tsw-notice { flex: none; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
 .tsw-notice[data-kind="ok"] { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }
 .tsw-notice[data-kind="error"] { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
-.tsw-footer { flex: none; padding-top: 8px; overflow: hidden; flex: none; font-size: 10.5px; color: var(--dsw-alias-label-tertiary); text-overflow: ellipsis; white-space: nowrap; border-top: 0.5px solid var(--dsw-alias-border-l3); }
+.tsw-footer { flex: none; padding-top: 8px; overflow: hidden; flex: none; font-size: 10.5px; color: var(--dsw-alias-label-tertiary); text-overflow: ellipsis; white-space: nowrap; }
 .tsw-cal { display: flex; flex: none; flex-direction: column; gap: 10px; }
 .tsw-cal-head { display: flex; align-items: center; gap: 4px; }
 .tsw-cal-title { flex: 1 1 auto; min-width: 0; padding-left: 2px; overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -415,6 +636,42 @@ window.__ModuleLoader__.load({
 .tsw-legend-swatch[data-kind="done"] { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 75%, transparent); }
 .tsw-legend-swatch[data-kind="late"] { background: var(--dsw-alias-state-error-primary); }
 .tsw-legend-swatch[data-kind="today"] { width: 1px; height: 9px; border-radius: 0; background: var(--dsw-alias-state-business-primary); }
+.tsw-kb-card { display: flex; flex: none; flex-direction: column; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 11px; transition: border-color 140ms ease; }
+.tsw-kb-card:hover { border-color: var(--dsw-alias-border-l4); }
+.tsw-kb-head { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; cursor: pointer; }
+.tsw-kb-title { font-size: 13px; font-weight: 500; word-break: break-word; }
+.tsw-kb-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 10.5px; color: var(--dsw-alias-label-tertiary); }
+.tsw-kb-tag { padding: 0 6px; line-height: 1.6; color: var(--dsw-alias-label-secondary); background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent); border-radius: 999px; }
+.tsw-kb-snippet { display: -webkit-box; overflow: hidden; font-size: 11.5px; color: var(--dsw-alias-label-secondary); word-break: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.tsw-kb-body { max-height: 260px; padding: 0 10px 8px; overflow: auto; font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+.tsw-kb-actions { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 9px; }
+.tsw-tag { padding: 2px 8px; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 10.5px; cursor: pointer; background: transparent; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 999px; }
+.tsw-tag[data-active="true"] { color: var(--dsw-alias-state-business-primary); background: var(--dsw-alias-state-business-tertiary); border-color: var(--dsw-alias-state-business-primary); }
+.tsw-form { display: flex; flex: none; flex-direction: column; gap: 7px; padding: 10px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 12px; }
+.tsw-field { display: flex; flex-direction: column; gap: 3px; }
+.tsw-field-label { font-size: 10.5px; color: var(--dsw-alias-label-tertiary); }
+.tsw-input, .tsw-textarea { box-sizing: border-box; width: 100%; padding: 5px 9px; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 8px; outline: none; }
+.tsw-input:focus, .tsw-textarea:focus { border-color: var(--dsw-alias-state-business-primary); }
+.tsw-textarea { min-height: 104px; resize: vertical; font-family: inherit; line-height: 1.55; }
+.tsw-session { display: flex; flex: none; flex-direction: column; gap: 3px; width: 100%; padding: 9px 10px; color: inherit; font: inherit; text-align: left; cursor: pointer; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 11px; }
+.tsw-session:hover { border-color: var(--dsw-alias-border-l4); }
+.tsw-session-title { font-size: 13px; font-weight: 500; word-break: break-word; }
+.tsw-session-meta { font-size: 10.5px; color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; }
+.tsw-session-snippet { display: -webkit-box; overflow: hidden; font-size: 11.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary); word-break: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.tsw-msg { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 6%, transparent); border-radius: 9px; }
+.tsw-msg[data-role="assistant"] { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, transparent); }
+.tsw-msg-role { font-size: 9.5px; color: var(--dsw-alias-label-tertiary); }
+.tsw-msg-text { font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.tsw-digest { padding: 8px 10px; font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, transparent); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 10px; }
+.tsw-report-scope { max-width: 150px; }
+.tsw-report-group { display: flex; flex: none; flex-direction: column; gap: 2px; }
+.tsw-report-row { display: flex; gap: 6px; align-items: baseline; padding: 3px 6px; font-size: 12px; border-radius: 6px; }
+.tsw-report-row:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.tsw-report-title { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+.tsw-report-row[data-done="true"] .tsw-report-title { color: var(--dsw-alias-label-tertiary); text-decoration: line-through; }
+.tsw-report-meta { flex: none; font-size: 10.5px; color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; }
+.tsw-pre { max-height: 320px; padding: 10px; overflow: auto; font-size: 11.5px; line-height: 1.6; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 10px; }
+.tsw-inline-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 `
 
     /** The guide entry glyph shared by the right-sidebar entry box. */
@@ -461,6 +718,12 @@ window.__ModuleLoader__.load({
       const date = new Date(iso)
       if (Number.isNaN(date.getTime())) return String(iso)
       return `${dayKey(date)} ${timeOf(iso)}`
+    }
+
+    /** Reports follow the browser locale; zh is the default when navigator is absent. */
+    function reportLang() {
+      if (typeof navigator === 'undefined' || typeof navigator.language !== 'string') return 'zh'
+      return navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en'
     }
 
     /**
@@ -548,7 +811,7 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = React.useState(null)
       const [sentId, setSentId] = React.useState(null)
       const [reloadKey, setReloadKey] = React.useState(0)
-      const [view, setView] = React.useState('overview')
+      const [view, setView] = React.useState('home')
       const [statusFilter, setStatusFilter] = React.useState('active')
       const [groupBy, setGroupBy] = React.useState('time')
       const [query, setQuery] = React.useState('')
@@ -558,6 +821,33 @@ window.__ModuleLoader__.load({
       const [ganttWeeks, setGanttWeeks] = React.useState(4)
       const [expandedId, setExpandedId] = React.useState(null)
       const [collapsedGroups, setCollapsedGroups] = React.useState(() => new Set())
+      // Knowledge, conversations, and reports: mounted on demand, one state each.
+      const [knowledgeMode, setKnowledgeMode] = React.useState('entries')
+      const [knowledgeItems, setKnowledgeItems] = React.useState([])
+      const [knowledgeTags, setKnowledgeTags] = React.useState([])
+      const [knowledgeQuery, setKnowledgeQuery] = React.useState('')
+      const [knowledgeTag, setKnowledgeTag] = React.useState(null)
+      const [knowledgePhase, setKnowledgePhase] = React.useState('idle')
+      const [knowledgeOpenId, setKnowledgeOpenId] = React.useState(null)
+      const [knowledgeForm, setKnowledgeForm] = React.useState(null)
+      const [knowledgeDraft, setKnowledgeDraft] = React.useState({ title: '', tags: '', body: '' })
+      const [sessionItems, setSessionItems] = React.useState([])
+      const [sessionQuery, setSessionQuery] = React.useState('')
+      const [sessionAvailable, setSessionAvailable] = React.useState(true)
+      const [sessionPhase, setSessionPhase] = React.useState('idle')
+      const [sessionDetail, setSessionDetail] = React.useState(null)
+      const [reportRange, setReportRange] = React.useState('week')
+      const [reportOffset, setReportOffset] = React.useState(0)
+      const [reportScope, setReportScope] = React.useState('')
+      const [reportData, setReportData] = React.useState(null)
+      const [reportPhase, setReportPhase] = React.useState('idle')
+      const [savedReports, setSavedReports] = React.useState([])
+      const [reportView, setReportView] = React.useState(null)
+      const [taskMode, setTaskMode] = React.useState('list')
+      // The about-me doc behind the memory tab's persona mode.
+      const [personaContent, setPersonaContent] = React.useState('')
+      const [personaDraft, setPersonaDraft] = React.useState('')
+      const [personaPhase, setPersonaPhase] = React.useState('idle')
       const infoRef = React.useRef(null)
       const noticeTimer = React.useRef(null)
       const sentTimer = React.useRef(null)
@@ -632,6 +922,150 @@ window.__ModuleLoader__.load({
           if (typeof window !== 'undefined') window.removeEventListener('focus', onFocus)
         }
       }, [reloadKey, showNotice, t])
+
+      /** Knowledge entries load on the memory tab's knowledge mode, and peek on home. */
+      React.useEffect(() => {
+        const onHome = view === 'home'
+        if (!onHome && (view !== 'memory' || knowledgeMode !== 'entries')) return undefined
+        let cancelled = false
+        setKnowledgePhase((current) => (current === 'ready' ? current : 'loading'))
+        const timer = setTimeout(() => {
+          const params = new URLSearchParams()
+          const trimmed = onHome ? '' : knowledgeQuery.trim()
+          if (trimmed !== '') params.set('q', trimmed)
+          if (!onHome && knowledgeTag !== null) params.set('tag', knowledgeTag)
+          const suffix = params.toString()
+          request(`/knowledge${suffix === '' ? '' : `?${suffix}`}`).then((data) => {
+            if (cancelled) return
+            setKnowledgeItems(Array.isArray(data?.items) ? data.items : [])
+            setKnowledgeTags(Array.isArray(data?.tags) ? data.tags : [])
+            setKnowledgePhase('ready')
+          }).catch((error) => {
+            if (cancelled) return
+            if (error?.code === 'offline') {
+              setPhase('offline')
+              return
+            }
+            setKnowledgePhase('error')
+            showNotice('error', t('notice.failed', { error: error?.message ?? String(error) }))
+          })
+        }, 200)
+        return () => {
+          cancelled = true
+          clearTimeout(timer)
+        }
+      }, [view, knowledgeMode, knowledgeQuery, knowledgeTag, reloadKey, showNotice, t])
+
+      /** Prior conversations come from the host session-query service when mounted. */
+      React.useEffect(() => {
+        if (view !== 'memory' || knowledgeMode !== 'sessions') return undefined
+        let cancelled = false
+        setSessionPhase((current) => (current === 'ready' ? current : 'loading'))
+        const timer = setTimeout(() => {
+          const trimmed = sessionQuery.trim()
+          const path = trimmed === ''
+            ? '/sessions?limit=15'
+            : `/sessions?query=${encodeURIComponent(trimmed)}&limit=10`
+          request(path).then((data) => {
+            if (cancelled) return
+            setSessionAvailable(data?.available !== false)
+            setSessionItems(Array.isArray(data?.items) ? data.items : [])
+            setSessionPhase('ready')
+          }).catch((error) => {
+            if (cancelled) return
+            if (error?.code === 'offline') {
+              setPhase('offline')
+              return
+            }
+            setSessionPhase('ready')
+            setSessionAvailable(false)
+          })
+        }, 200)
+        return () => {
+          cancelled = true
+          clearTimeout(timer)
+        }
+      }, [view, knowledgeMode, sessionQuery, reloadKey])
+
+      /** One conversation transcript, fetched when a session card is opened. */
+      React.useEffect(() => {
+        if (view !== 'memory' || knowledgeMode !== 'sessions' || knowledgeOpenId === null) return undefined
+        let cancelled = false
+        setSessionDetail(null)
+        request(`/sessions/${encodeURIComponent(knowledgeOpenId)}`).then((data) => {
+          if (!cancelled) setSessionDetail(data ?? null)
+        }).catch((error) => {
+          if (cancelled) return
+          if (error?.code === 'offline') {
+            setPhase('offline')
+            return
+          }
+          if (error?.status === 503) {
+            setSessionAvailable(false)
+            return
+          }
+          showNotice('error', t('notice.failed', { error: error?.message ?? String(error) }))
+        })
+        return () => {
+          cancelled = true
+        }
+      }, [view, knowledgeMode, knowledgeOpenId, showNotice, t])
+
+      /** The report preview and the saved-report list follow the period controls. */
+      React.useEffect(() => {
+        if (view !== 'tasks' || taskMode !== 'reports') return undefined
+        let cancelled = false
+        setReportPhase((current) => (current === 'ready' ? current : 'loading'))
+        const params = reportParams()
+        const search = new URLSearchParams({ range: params.range, offset: String(params.offset), lang: params.lang })
+        if (params.category !== undefined) search.set('category', params.category)
+        if (params.project !== undefined) search.set('project', params.project)
+        Promise.all([
+          request(`/reports/preview?${search.toString()}`),
+          request('/reports'),
+        ]).then(([preview, saved]) => {
+          if (cancelled) return
+          setReportData(preview?.report ?? null)
+          setSavedReports(Array.isArray(saved?.items) ? saved.items : [])
+          setReportPhase('ready')
+        }).catch((error) => {
+          if (cancelled) return
+          if (error?.code === 'offline') {
+            setPhase('offline')
+            return
+          }
+          setReportPhase('error')
+          showNotice('error', t('notice.failed', { error: error?.message ?? String(error) }))
+        })
+        return () => {
+          cancelled = true
+        }
+      }, [view, taskMode, reportRange, reportOffset, reportScope, reloadKey, showNotice, t])
+
+      /** The about-me doc loads on the memory tab and on the home preview. */
+      React.useEffect(() => {
+        if (view !== 'home' && (view !== 'memory' || knowledgeMode !== 'persona')) return undefined
+        let cancelled = false
+        setPersonaPhase((current) => (current === 'ready' ? current : 'loading'))
+        request('/persona').then((data) => {
+          if (cancelled) return
+          const content = typeof data?.content === 'string' ? data.content : ''
+          setPersonaContent(content)
+          setPersonaDraft(content)
+          setPersonaPhase('ready')
+        }).catch((error) => {
+          if (cancelled) return
+          if (error?.code === 'offline') {
+            setPhase('offline')
+            return
+          }
+          setPersonaPhase('error')
+          showNotice('error', t('notice.failed', { error: error?.message ?? String(error) }))
+        })
+        return () => {
+          cancelled = true
+        }
+      }, [view, knowledgeMode, reloadKey, showNotice, t])
 
       const refresh = () => {
         setReloadKey((key) => key + 1)
@@ -715,6 +1149,162 @@ window.__ModuleLoader__.load({
         showNotice('ok', item.status === 'pending' ? t('notice.sentStarted') : t('notice.sent'))
       }
 
+      /* ---------------- knowledge, conversations, reports actions ---------------- */
+
+      /** Fill any panel-generated text into the current composer draft. */
+      const fillDraft = (text) => {
+        const ok = typeof appendToDraft === 'function' ? appendToDraft(sessionId, text) : false
+        if (!ok) {
+          showNotice('error', t('notice.sendFailed'))
+          return false
+        }
+        showNotice('ok', t('notice.sent'))
+        return true
+      }
+
+      /** Open the inline form for a new entry (`null`) or an existing one. */
+      const openKnowledgeForm = (entry) => {
+        if (entry === null || entry === undefined) {
+          setKnowledgeForm('new')
+          setKnowledgeDraft({ title: '', tags: '', body: '' })
+          return
+        }
+        setKnowledgeForm(entry.id)
+        setKnowledgeDraft({ title: entry.title, tags: entry.tags.join(', '), body: entry.body })
+      }
+
+      const saveKnowledge = () => {
+        const title = knowledgeDraft.title.trim()
+        const body = knowledgeDraft.body.trim()
+        if (title === '' || body === '') {
+          showNotice('error', t('notice.failed', { error: 'title and body are required' }))
+          return
+        }
+        const editing = knowledgeForm !== null && knowledgeForm !== 'new'
+        const payload = {
+          title,
+          body,
+          tags: knowledgeDraft.tags.split(/[,，]/).map(text => text.trim()).filter(text => text !== ''),
+        }
+        void mutate(async () => {
+          await request(editing ? `/knowledge/${encodeURIComponent(knowledgeForm)}` : '/knowledge', {
+            method: editing ? 'PATCH' : 'POST',
+            body: JSON.stringify(payload),
+          })
+          setKnowledgeForm(null)
+        }, t('notice.kbSaved'))
+      }
+
+      const removeKnowledge = (entry) => {
+        if (typeof window !== 'undefined' && !window.confirm(t('confirm.knowledgeDelete'))) return
+        void mutate(
+          () => request(`/knowledge/${encodeURIComponent(entry.id)}`, { method: 'DELETE' }),
+          t('notice.kbDeleted'),
+        )
+      }
+
+      const injectKnowledge = (entry) => {
+        fillDraft([
+          t('prompt.kbEntryTitle', { title: entry.title }),
+          '',
+          entry.body,
+          '',
+          t('prompt.kbEntryInstruction'),
+        ].join('\n'))
+      }
+
+      /** Fill one conversation into the composer; `summarize` adds the digest instructions. */
+      const injectSession = (detail, summarize) => {
+        const title = detail.title ?? t('sessions.untitled')
+        const lines = [
+          t('prompt.sessionTitle', { title }),
+          '',
+          t('prompt.sessionBody', { transcript: detail.transcript }),
+        ]
+        if (summarize) lines.push('', t('prompt.sessionInstruction', { title, source: `session:${detail.id}` }))
+        fillDraft(lines.join('\n'))
+      }
+
+      /** Save a quick local digest of one conversation as searchable knowledge. */
+      const digestSession = (detail) => {
+        const title = detail.title ?? t('sessions.untitled')
+        void mutate(
+          () => request('/knowledge', {
+            method: 'POST',
+            body: JSON.stringify({
+              title: `${t('knowledge.fromSession')}：${title}`,
+              body: `${t('sessions.excerpt')}：\n${detail.excerpt}`,
+              tags: [t('knowledge.fromSession')],
+              source: `session:${detail.id}`,
+            }),
+          }),
+          t('notice.digestSaved'),
+        )
+      }
+
+      /** Persist the about-me doc; agents read the same file through hub_persona_read. */
+      const savePersona = () => {
+        void mutate(async () => {
+          await request('/persona', { method: 'PUT', body: JSON.stringify({ content: personaDraft }) })
+          setPersonaContent(personaDraft)
+        }, t('notice.personaSaved'))
+      }
+
+      /** Hand the persona refresh to the agent: it reads memory and rewrites the doc. */
+      const askAgentPersona = () => {
+        fillDraft([
+          t('prompt.personaTitle'),
+          '',
+          t('prompt.personaInstruction'),
+        ].join('\n'))
+      }
+
+      /** Current report parameters, shared by the preview effect and the save action. */
+      const reportParams = () => {
+        const params = { range: reportRange, offset: reportOffset, lang: reportLang() }
+        if (reportScope !== '') {
+          const [kind, ...rest] = reportScope.split(':')
+          params[kind] = rest.join(':')
+        }
+        return params
+      }
+
+      const saveCurrentReport = () => {
+        const params = reportParams()
+        void mutate(
+          () => request('/reports', { method: 'POST', body: JSON.stringify(params) }),
+          t('notice.reportSaved'),
+        )
+      }
+
+      const injectReport = () => {
+        if (reportData === null) return
+        fillDraft([
+          t('prompt.reportTitle', { label: reportData.label }),
+          '',
+          reportData.markdown,
+          '',
+          t('prompt.reportInstruction'),
+        ].join('\n'))
+      }
+
+      /** Load one saved Markdown report into the inline viewer. */
+      const openSavedReport = (name) => {
+        setReportView({ name, content: null })
+        request(`/reports/file?name=${encodeURIComponent(name)}`).then((data) => {
+          setReportView((current) => (current !== null && current.name === name
+            ? { name, content: data?.content ?? '' }
+            : current))
+        }).catch((error) => {
+          setReportView(null)
+          if (error?.code === 'offline') {
+            setPhase('offline')
+            return
+          }
+          showNotice('error', t('notice.failed', { error: error?.message ?? String(error) }))
+        })
+      }
+
       /* ---------- derived data: every view reads one fetched list ---------- */
 
       const now = Date.now()
@@ -784,13 +1374,33 @@ window.__ModuleLoader__.load({
         .sort((a, b) => b.active - a.active || b.total - a.total)
         .slice(0, 8)
 
+      const categoryMap = new Map()
+      for (const item of items) {
+        if (item.status === 'canceled' || typeof item.category !== 'string' || item.category === '') continue
+        const entry = categoryMap.get(item.category) ?? { name: item.category, active: 0, total: 0 }
+        if (item.status !== 'done') entry.active += 1
+        entry.total += 1
+        categoryMap.set(item.category, entry)
+      }
+      const categoryGroups = [...categoryMap.values()]
+        .sort((a, b) => b.active - a.active || b.total - a.total)
+        .slice(0, 8)
+
+      /** Scope options for the report selector: every category and project in the store. */
+      const categoryOptions = [...new Set(items.map(item => item.category))]
+        .filter(value => typeof value === 'string' && value !== '')
+        .sort((a, b) => a.localeCompare(b))
+      const projectOptions = [...new Set(items.map(item => item.project))]
+        .filter(value => typeof value === 'string' && value !== '')
+        .sort((a, b) => a.localeCompare(b))
+
       /* ------------------------- todos: one time-ordered list ------------------------- */
 
       const statusOk = (item) => statusFilter === 'active'
         ? item.status === 'pending' || item.status === 'in_progress'
         : statusFilter === 'done' ? item.status === 'done' : true
       const needle = query.trim().toLowerCase()
-      const matchesQuery = (item) => needle === '' || [item.title, item.project ?? '', item.notes ?? '']
+      const matchesQuery = (item) => needle === '' || [item.title, item.category ?? '', item.project ?? '', item.notes ?? '']
         .some(text => String(text).toLowerCase().includes(needle))
       const listItems = items.filter(item => statusOk(item) && matchesQuery(item))
 
@@ -829,14 +1439,23 @@ window.__ModuleLoader__.load({
         items: listItems.filter(item => (item.project ?? '__none') === key).sort(byPlan),
       }))
 
+      const categoryKeys = [...new Set(listItems.map(item => item.category ?? '__none'))]
+        .sort((a, b) => a === '__none' ? 1 : b === '__none' ? -1 : a.localeCompare(b))
+      const categoryGroupsInList = categoryKeys.map((key) => ({
+        key,
+        label: key === '__none' ? t('group.noCategory') : key,
+        items: listItems.filter(item => (item.category ?? '__none') === key).sort(byPlan),
+      }))
+
       // Ungrouped still reads as one section, so the list never loses its card spacing.
       const flatGroups = [{ key: 'all', label: null, items: listItems.slice().sort(byPlan) }]
 
       const groups = groupBy === 'none' ? flatGroups
         : groupBy === 'project' ? projectGroupsInList
-          : groupBy === 'priority' ? priorityGroups
-            : groupBy === 'status' ? statusGroups
-              : timeGroups
+          : groupBy === 'category' ? categoryGroupsInList
+            : groupBy === 'priority' ? priorityGroups
+              : groupBy === 'status' ? statusGroups
+                : timeGroups
 
       /** Collapse keys fold the grouping mode in so each lens remembers its own closed sections. */
       const groupKeyOf = (key) => `${groupBy}:${key}`
@@ -937,11 +1556,19 @@ window.__ModuleLoader__.load({
       /* -------------------------------- rendering -------------------------------- */
 
       const goTodos = (options = {}) => {
-        setView('todos')
+        setView('tasks')
+        setTaskMode('list')
         if (options.status !== undefined) setStatusFilter(options.status)
         if (options.query !== undefined) setQuery(options.query)
         if (options.group !== undefined) setGroupBy(options.group)
         setExpandedId(null)
+      }
+
+      /** Jump into one memory mode (knowledge entries, conversations, about me). */
+      const goMemory = (mode) => {
+        setView('memory')
+        setKnowledgeMode(mode)
+        setKnowledgeOpenId(null)
       }
 
       /** Meta segments joined by a middot; the separators keep the line readable when it wraps. */
@@ -969,6 +1596,9 @@ window.__ModuleLoader__.load({
         }
         if (typeof item.project === 'string' && item.project !== '') {
           meta.push(h('span', { key: 'project' }, item.project))
+        }
+        if (typeof item.category === 'string' && item.category !== '') {
+          meta.push(h('span', { key: 'category', className: 'tsw-kb-tag' }, item.category))
         }
         if (inProgress) meta.push(h('span', { key: 'state', className: 'tsw-meta-progress' }, t('status.in_progress')))
         else if (canceled) meta.push(h('span', { key: 'state' }, t('status.canceled')))
@@ -1059,38 +1689,42 @@ window.__ModuleLoader__.load({
         h('span', null, title),
         count === undefined ? null : h('span', { className: 'tsw-section-count' }, String(count)))
 
-      const renderOverview = () => items.length === 0
-        ? h('div', { className: 'tsw-body' }, emptyBox(t('overview.empty')))
-        : h('div', { className: 'tsw-body' },
-        h('div', { className: 'tsw-hero' },
-          h('div', { className: 'tsw-hero-row' },
-            h('span', { className: 'tsw-hero-count' }, String(todayOpen.length)),
-            h('div', { className: 'tsw-hero-copy' },
-              h('span', { className: 'tsw-hero-title' }, t('overview.today')),
-              h('span', { className: 'tsw-hero-sub' }, todayOpen.length === 0
-                ? t('overview.todayIdle')
-                : t('overview.todayHint', { due: todayOpen.length, late: overdueItems.length })),
+      const renderHomeTop = () => items.length === 0
+        ? [emptyBox(t('overview.empty'))]
+        : [
+          h('div', { className: 'tsw-hero' },
+            h('div', { className: 'tsw-hero-row' },
+              h('span', { className: 'tsw-hero-count' }, String(todayOpen.length)),
+              h('div', { className: 'tsw-hero-copy' },
+                h('span', { className: 'tsw-hero-title' }, t('overview.today')),
+                h('span', { className: 'tsw-hero-sub' }, todayOpen.length === 0
+                  ? t('overview.todayIdle')
+                  : t('overview.todayHint', { due: todayOpen.length, late: overdueItems.length })),
+              ),
+            ),
+            h('div', { className: 'tsw-progress-wrap' },
+              h('div', { className: 'tsw-progress', title: t('overview.progressHint', { done: doneItems.length, total: rateBase }) }, h('span', { style: { width: `${rate}%` } })),
+              h('span', { className: 'tsw-progress-value' }, `${rate}%`),
             ),
           ),
-          h('div', { className: 'tsw-progress-wrap' },
-            h('div', { className: 'tsw-progress', title: t('overview.progressHint', { done: doneItems.length, total: rateBase }) }, h('span', { style: { width: `${rate}%` } })),
-            h('span', { className: 'tsw-progress-value' }, `${rate}%`),
+          h('div', { className: 'tsw-stats' },
+            h('button', { type: 'button', className: 'tsw-stat', 'data-kind': 'active', onClick: () => goTodos({ status: 'active' }) },
+              h('span', { className: 'tsw-stat-value' }, String(activeItems.length)),
+              h('span', { className: 'tsw-stat-label' }, t('stat.active'))),
+            h('button', { type: 'button', className: 'tsw-stat', 'data-kind': 'in_progress', onClick: () => goTodos({ status: 'active', group: 'status' }) },
+              h('span', { className: 'tsw-stat-value' }, String(inProgressItems.length)),
+              h('span', { className: 'tsw-stat-label' }, t('stat.inProgress'))),
+            h('button', { type: 'button', className: 'tsw-stat', 'data-kind': 'done', onClick: () => goTodos({ status: 'done' }) },
+              h('span', { className: 'tsw-stat-value' }, String(doneItems.length)),
+              h('span', { className: 'tsw-stat-label' }, t('stat.done'))),
+            h('button', { type: 'button', className: 'tsw-stat', 'data-kind': 'overdue', onClick: () => { setView('tasks'); setTaskMode('gantt') } },
+              h('span', { className: 'tsw-stat-value' }, String(overdueItems.length)),
+              h('span', { className: 'tsw-stat-label' }, t('stat.overdue'))),
           ),
-        ),
-        h('div', { className: 'tsw-stats' },
-          h('button', { type: 'button', className: 'tsw-stat', 'data-kind': 'active', onClick: () => goTodos({ status: 'active' }) },
-            h('span', { className: 'tsw-stat-value' }, String(activeItems.length)),
-            h('span', { className: 'tsw-stat-label' }, t('stat.active'))),
-          h('button', { type: 'button', className: 'tsw-stat', 'data-kind': 'in_progress', onClick: () => goTodos({ status: 'active', group: 'status' }) },
-            h('span', { className: 'tsw-stat-value' }, String(inProgressItems.length)),
-            h('span', { className: 'tsw-stat-label' }, t('stat.inProgress'))),
-          h('button', { type: 'button', className: 'tsw-stat', 'data-kind': 'done', onClick: () => goTodos({ status: 'done' }) },
-            h('span', { className: 'tsw-stat-value' }, String(doneItems.length)),
-            h('span', { className: 'tsw-stat-label' }, t('stat.done'))),
-          h('button', { type: 'button', className: 'tsw-stat', 'data-kind': 'overdue', onClick: () => setView('gantt') },
-            h('span', { className: 'tsw-stat-value' }, String(overdueItems.length)),
-            h('span', { className: 'tsw-stat-label' }, t('stat.overdue'))),
-        ),
+        ]
+
+      /** The lower half of the dashboard: progress, trend, deadlines, and labels. */
+      const renderHomeTodoSections = () => items.length === 0 ? [] : [
         h('div', { className: 'tsw-section' },
           sectionHead(t('overview.doing'), inProgressItems.length),
           inProgressItems.length === 0
@@ -1157,9 +1791,57 @@ window.__ModuleLoader__.load({
               onClick: () => goTodos({ status: 'active', query: group.name }),
             }, `${group.name} ${group.active}/${group.total}`))),
         ),
-      )
+        h('div', { className: 'tsw-section' },
+          sectionHead(t('overview.categories'), categoryGroups.length),
+          categoryGroups.length === 0
+            ? h('div', { className: 'tsw-note' }, t('overview.categoriesEmpty'))
+            : h('div', { className: 'tsw-chips' }, ...categoryGroups.map(group => h('button', {
+              key: group.name,
+              type: 'button',
+              className: 'tsw-chip',
+              onClick: () => goTodos({ status: 'active', query: group.name }),
+            }, `${group.name} ${group.active}/${group.total}`))),
+        ),
+      ]
 
-      const renderTodos = () => h('div', { className: 'tsw-body' },
+      /** The about-me card and the recent-memory peek close the home dashboard. */
+      const renderHome = () => {
+        const personaPreview = personaContent.trim()
+        const memoryPeek = knowledgeItems.slice(0, 3)
+        return h('div', { className: 'tsw-body' },
+          ...renderHomeTop(),
+          h('div', { className: 'tsw-section' },
+            sectionHead(t('home.persona')),
+            h('button', {
+              type: 'button',
+              className: 'tsw-memo',
+              onClick: () => goMemory('persona'),
+            }, personaPreview === '' ? t('home.personaEmpty') : (personaPreview.length > 140 ? `${personaPreview.slice(0, 140)}…` : personaPreview)),
+          ),
+          h('div', { className: 'tsw-section' },
+            sectionHead(t('home.memory'), knowledgeItems.length),
+            memoryPeek.length === 0
+              ? h('div', { className: 'tsw-note' }, t('home.memoryEmpty'))
+              : memoryPeek.map(entry => h('button', {
+                key: entry.id,
+                type: 'button',
+                className: 'tsw-row',
+                onClick: () => {
+                  setView('memory')
+                  setKnowledgeMode('entries')
+                  setKnowledgeOpenId(entry.id)
+                },
+              },
+                h('span', { className: 'tsw-row-title' }, entry.title),
+                h('span', { className: 'tsw-row-meta' }, entry.tags.slice(0, 2).join(' · ')))),
+            h('div', { className: 'tsw-inline-actions' },
+              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => goMemory('entries') }, t('home.viewAll'))),
+          ),
+          ...renderHomeTodoSections(),
+        )
+      }
+
+      const renderTodos = () => h(React.Fragment, null,
         h('div', { className: 'tsw-toolbar' },
           h('div', { className: 'tsw-seg' },
             ['active', 'all', 'done'].map(value => h('button', {
@@ -1187,6 +1869,7 @@ window.__ModuleLoader__.load({
           },
             h('option', { value: 'time' }, t('group.time')),
             h('option', { value: 'project' }, t('group.project')),
+            h('option', { value: 'category' }, t('group.category')),
             h('option', { value: 'priority' }, t('group.priority')),
             h('option', { value: 'status' }, t('group.status')),
             h('option', { value: 'none' }, t('group.none')),
@@ -1252,7 +1935,7 @@ window.__ModuleLoader__.load({
           const day = parseDayKey(detailKey)
           return t('day.label', { month: day.getMonth() + 1, day: day.getDate() })
         })()
-        return h('div', { className: 'tsw-body' },
+        return h(React.Fragment, null,
           h('div', { className: 'tsw-cal' },
             h('div', { className: 'tsw-cal-head' },
               h('button', {
@@ -1337,7 +2020,7 @@ window.__ModuleLoader__.load({
         )
       }
 
-      const renderGantt = () => h('div', { className: 'tsw-body' },
+      const renderGantt = () => h(React.Fragment, null,
         h('div', { className: 'tsw-toolbar' },
           h('div', { className: 'tsw-seg', style: { flex: '0 0 auto', width: 116 } },
             [[4, 'gantt.weeks4'], [8, 'gantt.weeks8']].map(([weeks, key]) => h('button', {
@@ -1409,6 +2092,365 @@ window.__ModuleLoader__.load({
           ),
       )
 
+      /* ---------------------------- memory and conversations ---------------------------- */
+
+      const renderMemory = () => {
+        const knowledgeCard = (entry) => {
+          const open = knowledgeOpenId === entry.id
+          const updated = typeof entry.updatedAt === 'string' ? entry.updatedAt.slice(0, 10) : ''
+          return h('div', { key: entry.id, className: 'tsw-kb-card', 'data-open': String(open) },
+            h('div', {
+              className: 'tsw-kb-head',
+              role: 'button',
+              tabIndex: 0,
+              onClick: () => setKnowledgeOpenId(open ? null : entry.id),
+              onKeyDown: (event) => {
+                if (event.key === 'Enter') setKnowledgeOpenId(open ? null : entry.id)
+              },
+            },
+              h('div', { className: 'tsw-kb-title' }, entry.title),
+              h('div', { className: 'tsw-kb-meta' },
+                ...entry.tags.slice(0, 4).map(tag => h('span', { key: `tag-${tag}`, className: 'tsw-kb-tag' }, tag)),
+                updated === '' ? null : h('span', null, t('knowledge.updated', { date: updated })),
+              ),
+            ),
+            open ? h('div', { className: 'tsw-kb-body' }, entry.body) : null,
+            open ? h('div', { className: 'tsw-kb-actions' },
+              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => openKnowledgeForm(entry) }, t('knowledge.edit')),
+              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => injectKnowledge(entry) }, t('knowledge.inject')),
+              h('button', { type: 'button', className: 'tsw-ghost tsw-danger', onClick: () => removeKnowledge(entry) }, t('knowledge.delete')),
+            ) : null,
+          )
+        }
+
+        const knowledgeFormView = knowledgeForm === null ? null : h('div', { className: 'tsw-form' },
+          h('label', { className: 'tsw-field' },
+            h('span', { className: 'tsw-field-label' }, t('knowledge.formTitle')),
+            h('input', {
+              className: 'tsw-input',
+              type: 'text',
+              value: knowledgeDraft.title,
+              onChange: (event) => setKnowledgeDraft((current) => ({ ...current, title: event.target.value })),
+            }),
+          ),
+          h('label', { className: 'tsw-field' },
+            h('span', { className: 'tsw-field-label' }, t('knowledge.formTags')),
+            h('input', {
+              className: 'tsw-input',
+              type: 'text',
+              value: knowledgeDraft.tags,
+              onChange: (event) => setKnowledgeDraft((current) => ({ ...current, tags: event.target.value })),
+            }),
+          ),
+          h('label', { className: 'tsw-field' },
+            h('span', { className: 'tsw-field-label' }, t('knowledge.formBody')),
+            h('textarea', {
+              className: 'tsw-textarea',
+              value: knowledgeDraft.body,
+              onChange: (event) => setKnowledgeDraft((current) => ({ ...current, body: event.target.value })),
+            }),
+          ),
+          h('div', { className: 'tsw-inline-actions' },
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: saveKnowledge }, t('knowledge.save')),
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => setKnowledgeForm(null) }, t('knowledge.cancel')),
+          ),
+        )
+
+        const tagRow = knowledgeTags.length === 0 ? null : h('div', { className: 'tsw-chips' },
+          h('button', {
+            type: 'button',
+            className: 'tsw-tag',
+            'data-active': String(knowledgeTag === null),
+            onClick: () => setKnowledgeTag(null),
+          }, t('knowledge.allTags')),
+          ...knowledgeTags.map(tag => h('button', {
+            key: tag,
+            type: 'button',
+            className: 'tsw-tag',
+            'data-active': String(knowledgeTag === tag),
+            onClick: () => setKnowledgeTag(knowledgeTag === tag ? null : tag),
+          }, tag)),
+        )
+
+        const entriesBlock = knowledgePhase === 'ready'
+          ? knowledgeItems.length === 0
+            ? emptyBox(t('knowledge.empty'))
+            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...knowledgeItems.map(knowledgeCard))
+          : emptyBox(t('knowledge.loading'))
+
+        const sessionRow = (item) => h('button', {
+          key: item.id,
+          type: 'button',
+          className: 'tsw-session',
+          onClick: () => setKnowledgeOpenId(item.id),
+        },
+          h('span', { className: 'tsw-session-title' }, item.title ?? t('sessions.untitled')),
+          h('span', { className: 'tsw-session-meta' }, [
+            typeof item.createdAt === 'string' ? item.createdAt.slice(0, 10) : '',
+            typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 10) : '',
+          ].filter(value => value !== '').join(' · ')),
+          typeof item.snippet === 'string' && item.snippet !== ''
+            ? h('span', { className: 'tsw-session-snippet' }, item.snippet)
+            : null,
+        )
+
+        const sessionListBlock = sessionPhase !== 'ready'
+          ? emptyBox(t('sessions.loading'))
+          : sessionAvailable === false
+            ? emptyBox(t('sessions.unavailable'))
+            : sessionItems.length === 0
+              ? emptyBox(t('sessions.empty'))
+              : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...sessionItems.map(sessionRow))
+
+        const sessionDetailBlock = sessionDetail === null
+          ? emptyBox(t('sessions.loading'))
+          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+            h('div', { className: 'tsw-kb-card' },
+              h('div', { className: 'tsw-kb-head' },
+                h('div', { className: 'tsw-kb-title' }, sessionDetail.title ?? t('sessions.untitled')),
+                h('div', { className: 'tsw-kb-meta' },
+                  typeof sessionDetail.createdAt === 'string' ? sessionDetail.createdAt.slice(0, 10) : ''),
+              ),
+            ),
+            h('div', { className: 'tsw-digest' }, `${t('sessions.excerpt')}\n${sessionDetail.excerpt}`),
+            sessionDetail.truncated ? h('div', { className: 'tsw-note' }, t('sessions.truncated')) : null,
+            ...sessionDetail.messages.slice(0, 40).map((message, index) => h('div', {
+              key: `${index}-${message.role}`,
+              className: 'tsw-msg',
+              'data-role': message.role,
+            },
+              h('span', { className: 'tsw-msg-role' }, t(`sessions.role.${message.role}`)),
+              h('span', { className: 'tsw-msg-text' }, message.text),
+            )),
+          )
+
+        const sessionBlock = knowledgeOpenId === null ? sessionListBlock : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+          h('div', { className: 'tsw-inline-actions' },
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => setKnowledgeOpenId(null) }, t('action.back')),
+            sessionDetail === null ? null : h('button', { type: 'button', className: 'tsw-ghost', onClick: () => digestSession(sessionDetail) }, t('sessions.digest')),
+            sessionDetail === null ? null : h('button', { type: 'button', className: 'tsw-ghost', onClick: () => injectSession(sessionDetail, true) }, t('sessions.agent')),
+            sessionDetail === null ? null : h('button', { type: 'button', className: 'tsw-ghost', onClick: () => injectSession(sessionDetail, false) }, t('sessions.inject')),
+          ),
+          sessionDetailBlock,
+        )
+
+        const personaBlock = h('div', { className: 'tsw-form' },
+          h('div', { className: 'tsw-note' }, t('persona.hint')),
+          personaPhase === 'ready'
+            ? h('textarea', {
+              className: 'tsw-textarea',
+              style: { minHeight: 220 },
+              value: personaDraft,
+              placeholder: t('persona.placeholder'),
+              onChange: (event) => setPersonaDraft(event.target.value),
+            })
+            : emptyBox(t('persona.loading')),
+          h('div', { className: 'tsw-inline-actions' },
+            h('button', {
+              type: 'button',
+              className: 'tsw-ghost',
+              disabled: personaPhase !== 'ready' || personaDraft === personaContent,
+              onClick: savePersona,
+            }, t('persona.save')),
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: askAgentPersona }, t('persona.agent')),
+          ),
+        )
+
+        const toolbar = knowledgeMode === 'entries'
+          ? h('div', { className: 'tsw-toolbar' },
+            h('input', {
+              className: 'tsw-search',
+              type: 'text',
+              value: knowledgeQuery,
+              placeholder: t('knowledge.search'),
+              onChange: (event) => setKnowledgeQuery(event.target.value),
+            }),
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => openKnowledgeForm(null) }, t('knowledge.add')),
+          )
+          : knowledgeMode === 'sessions'
+            ? h('div', { className: 'tsw-toolbar' },
+              h('input', {
+                className: 'tsw-search',
+                type: 'text',
+                value: sessionQuery,
+                placeholder: t('sessions.search'),
+                onChange: (event) => setSessionQuery(event.target.value),
+              }),
+            )
+            : null
+
+        return h('div', { className: 'tsw-body' },
+          h('div', { className: 'tsw-toolbar' },
+            h('div', { className: 'tsw-seg' },
+              [['entries', 'knowledge.entries'], ['sessions', 'knowledge.sessions'], ['persona', 'knowledge.persona']].map(([mode, key]) => h('button', {
+                key: mode,
+                type: 'button',
+                className: 'tsw-seg-btn',
+                'data-active': String(knowledgeMode === mode),
+                onClick: () => {
+                  setKnowledgeMode(mode)
+                  setKnowledgeOpenId(null)
+                },
+              }, t(key)))),
+            h('button', { type: 'button', className: 'tsw-icon-btn', title: t('action.refresh'), onClick: refresh }, '↻'),
+          ),
+          toolbar,
+          knowledgeMode === 'entries' ? knowledgeFormView : null,
+          knowledgeMode === 'entries' ? tagRow : null,
+          knowledgeMode === 'entries' ? entriesBlock : knowledgeMode === 'sessions' ? sessionBlock : personaBlock,
+        )
+      }
+
+      /* ---------------------------------- reports ---------------------------------- */
+
+      const renderReport = () => {
+        const report = reportData
+        const ready = reportPhase === 'ready' && report !== null
+        const statCells = ready ? [
+          ['done', report.stats.done, 'report.done'],
+          ['created', report.stats.created, 'report.created'],
+          ['dueOpen', report.stats.dueOpen, 'report.dueOpen'],
+          ['overdue', report.stats.overdue, 'report.overdue'],
+          ['active', report.stats.active, 'stat.active'],
+        ] : []
+
+        const viewer = reportView === null ? null : h('div', { className: 'tsw-section' },
+          h('div', { className: 'tsw-inline-actions' },
+            h('span', { className: 'tsw-section-count' }, reportView.name),
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => setReportView(null) }, t('report.close')),
+          ),
+          reportView.content === null
+            ? emptyBox(t('report.loading'))
+            : h('pre', { className: 'tsw-pre' }, reportView.content),
+        )
+
+        const groupBlocks = ready
+          ? report.groups.length === 0
+            ? [h('div', { key: 'report-empty', className: 'tsw-note' }, t('report.empty'))]
+            : report.groups.map(group => h('div', { key: group.key, className: 'tsw-report-group' },
+              h('div', { className: 'tsw-group-head' },
+                h('span', null, group.label),
+                h('span', { className: 'tsw-count' }, `${t('report.done')} ${group.doneCount} / ${t('report.progress')} ${group.openCount}`)),
+              ...group.done.map(item => h('div', { key: item.id, className: 'tsw-report-row', 'data-done': 'true' },
+                h('span', { className: 'tsw-report-title' }, item.title),
+                h('span', { className: 'tsw-report-meta' }, typeof item.completedAt === 'string' ? item.completedAt.slice(0, 10) : ''))),
+              ...group.open.map(item => h('div', { key: item.id, className: 'tsw-report-row' },
+                h('span', { className: 'tsw-report-title' }, item.title),
+                h('span', { className: 'tsw-report-meta' }, typeof item.dueAt === 'string' ? item.dueAt.slice(0, 10) : ''))),
+            ))
+          : []
+
+        const watchBlock = ready && report.highlights.length > 0 ? h('div', { className: 'tsw-section' },
+          sectionHead(t('report.watch'), report.highlights.length),
+          ...report.highlights.map(item => h('div', { key: item.id, className: 'tsw-report-row' },
+            h('span', { className: 'tsw-report-title' }, item.title),
+            h('span', { className: 'tsw-report-meta' }, typeof item.dueAt === 'string' ? item.dueAt.slice(0, 10) : ''))),
+        ) : null
+
+        const digestBlock = ready && report.digests.length > 0 ? h('div', { className: 'tsw-section' },
+          sectionHead(t('report.digests'), report.digests.length),
+          ...report.digests.map(entry => h('div', { key: entry.id, className: 'tsw-report-row' },
+            h('span', { className: 'tsw-report-title' }, entry.title),
+            h('span', { className: 'tsw-report-meta' }, typeof entry.createdAt === 'string' ? entry.createdAt.slice(0, 10) : ''))),
+        ) : null
+
+        const savedBlock = h('div', { className: 'tsw-section' },
+          sectionHead(t('report.savedList'), savedReports.length),
+          savedReports.length === 0
+            ? h('div', { className: 'tsw-note' }, t('report.noSaved'))
+            : savedReports.map(item => h('div', {
+              key: item.name,
+              className: 'tsw-row',
+              role: 'button',
+              tabIndex: 0,
+              onClick: () => openSavedReport(item.name),
+            },
+              h('span', { className: 'tsw-row-title' }, item.name),
+              h('span', { className: 'tsw-row-meta' }, typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 10) : ''))),
+        )
+
+        return h(React.Fragment, null,
+          h('div', { className: 'tsw-toolbar' },
+            h('div', { className: 'tsw-seg' },
+              [['week', 'report.week'], ['month', 'report.month'], ['year', 'report.year']].map(([range, key]) => h('button', {
+                key: range,
+                type: 'button',
+                className: 'tsw-seg-btn',
+                'data-active': String(reportRange === range),
+                onClick: () => {
+                  setReportRange(range)
+                  setReportOffset(0)
+                },
+              }, t(key)))),
+          ),
+          h('div', { className: 'tsw-toolbar' },
+            h('button', {
+              type: 'button',
+              className: 'tsw-icon-btn',
+              title: t('action.prev'),
+              onClick: () => setReportOffset(reportOffset - 1),
+            }, '‹'),
+            h('span', { className: 'tsw-cal-title' }, ready ? report.label : '…'),
+            h('button', {
+              type: 'button',
+              className: 'tsw-icon-btn',
+              title: t('action.next'),
+              disabled: reportOffset >= 0,
+              onClick: () => setReportOffset(Math.min(0, reportOffset + 1)),
+            }, '›'),
+            h('select', {
+              className: 'tsw-select tsw-report-scope',
+              value: reportScope,
+              'aria-label': t('report.scopeAll'),
+              onChange: (event) => {
+                setReportScope(event.target.value)
+                setReportOffset(0)
+              },
+            },
+              h('option', { value: '' }, t('report.scopeAll')),
+              categoryOptions.length === 0 ? null : h('optgroup', { label: t('report.categories') },
+                ...categoryOptions.map(name => h('option', { key: `cat-${name}`, value: `category:${name}` }, name))),
+              projectOptions.length === 0 ? null : h('optgroup', { label: t('report.projects') },
+                ...projectOptions.map(name => h('option', { key: `proj-${name}`, value: `project:${name}` }, name))),
+            ),
+          ),
+          viewer,
+          ready
+            ? h('div', { className: 'tsw-stats', style: { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' } },
+              ...statCells.map(([kind, value, key]) => h('div', { key: kind, className: 'tsw-stat', 'data-kind': kind },
+                h('span', { className: 'tsw-stat-value' }, String(value)),
+                h('span', { className: 'tsw-stat-label' }, t(key)))))
+            : emptyBox(t('report.loading')),
+          ready ? h('div', { className: 'tsw-inline-actions' },
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: saveCurrentReport }, t('report.save')),
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: injectReport }, t('report.inject')),
+          ) : null,
+          ready ? h('div', { className: 'tsw-note' }, report.rangeLine) : null,
+          ...groupBlocks,
+          watchBlock,
+          digestBlock,
+          savedBlock,
+        )
+      }
+
+      /** The things board: one sub-nav over list, calendar, gantt, and reports. */
+      const renderTasks = () => h('div', { className: 'tsw-body' },
+        h('div', { className: 'tsw-toolbar' },
+          h('div', { className: 'tsw-seg' },
+            [['list', 'tasks.list'], ['calendar', 'tasks.calendar'], ['gantt', 'tasks.gantt'], ['reports', 'tasks.reports']].map(([mode, key]) => h('button', {
+              key: mode,
+              type: 'button',
+              className: 'tsw-seg-btn',
+              'data-active': String(taskMode === mode),
+              onClick: () => setTaskMode(mode),
+            }, t(key)))),
+        ),
+        taskMode === 'calendar' ? renderCalendar()
+          : taskMode === 'gantt' ? renderGantt()
+            : taskMode === 'reports' ? renderReport()
+              : renderTodos(),
+      )
+
       const currentView = phase === 'connecting'
         ? h('div', { className: 'tsw-body' }, emptyBox(t('state.loading')))
         : phase === 'offline'
@@ -1416,15 +2458,14 @@ window.__ModuleLoader__.load({
             h('span', { className: 'tsw-empty-title' }, t('state.offline.title')),
             h('span', { style: { display: 'block', marginBottom: 10 } }, t('state.offline.body')),
             h('button', { type: 'button', className: 'tsw-ghost', onClick: retry }, t('action.retry'))))
-          : view === 'overview' ? renderOverview()
-            : view === 'todos' ? renderTodos()
-              : view === 'calendar' ? renderCalendar()
-                : renderGantt()
+          : view === 'home' ? renderHome()
+            : view === 'tasks' ? renderTasks()
+              : renderMemory()
 
       return h('div', { className: 'tsw-root' },
         h('style', null, CSS),
         h('div', { className: 'tsw-header' },
-          h('span', { className: 'tsw-title' }, t('panel.title')),
+          h('span', { className: 'tsw-title' }, t(`tab.${view}`)),
           h('span', {
             className: 'tsw-badge',
             title: t('badge.title', {
@@ -1435,18 +2476,24 @@ window.__ModuleLoader__.load({
             }),
           }, t('badge', { count: activeItems.length })),
         ),
-        h('div', { className: 'tsw-nav' }, ...NAV.map(([key, labelKey]) => h('button', {
-          key,
-          type: 'button',
-          className: 'tsw-nav-btn',
-          'data-active': String(view === key),
-          onClick: () => setView(key),
-        }, t(labelKey)))),
         notice !== null ? h('div', { className: 'tsw-notice', 'data-kind': notice.kind }, notice.text) : null,
         currentView,
         h('div', { className: 'tsw-footer' },
-          `${t('footer.label')} · ${info?.markdownPath ?? '~/dsh-vault/TODO.md'}`,
+          `${t('footer.label')} · ${view === 'memory'
+            ? (info?.knowledgePath ?? '~/dsh-vault/knowledge.json')
+            : view === 'tasks' && taskMode === 'reports'
+              ? (info?.reportsDir ?? '~/dsh-vault/reports')
+              : (info?.markdownPath ?? '~/dsh-vault/TODO.md')}`,
         ),
+        h('div', { className: 'tsw-tabs' }, ...TABS.map(([key, labelKey, Icon]) => h('button', {
+          key,
+          type: 'button',
+          className: 'tsw-tab',
+          'data-active': String(view === key),
+          onClick: () => setView(key),
+        },
+          h(Icon),
+          h('span', null, t(labelKey))))),
       )
     }
 

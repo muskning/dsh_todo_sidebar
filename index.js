@@ -9,7 +9,10 @@
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { TodoStore } from './todo-store.js'
+import { KnowledgeStore } from './knowledge-store.js'
+import { createSessionBridge } from './session-bridge.js'
 import { createHubApi } from './todo-api.js'
+import { registerExtraTools } from './hub-tools.js'
 
 export const name = 'todo-sidebar'
 
@@ -36,7 +39,8 @@ function registerTools(ctx, store) {
       'Add one item to the user\'s personal todo list (the right-sidebar 个人中心 todo panel backed by ~/dsh-vault). '
       + 'Call it when the user says things like "提醒我…", "记一下…", "明天要…", or asks to be reminded. '
       + 'A single sentence usually carries every field: extract the title, project, priority, dueAt, and notes yourself '
-      + 'instead of asking the user to repeat them. '
+      + 'instead of asking the user to repeat them. Set category when the user names an area (工作/生活/学习) and project '
+      + 'when the item belongs to a concrete project. '
       + 'Convert relative times ("明天下午3点", "下周一") into an exact ISO 8601 timestamp with timezone '
       + '(e.g. 2026-12-15T15:00:00+08:00); when only a day is named use 09:00 local time.',
     parameters: {
@@ -46,6 +50,7 @@ function registerTools(ctx, store) {
         title: { type: 'string', description: 'Short imperative todo title.' },
         dueAt: { type: 'string', description: 'Optional ISO 8601 due/reminder timestamp with timezone.' },
         priority: { type: 'string', enum: ['high', 'normal', 'low'], description: 'Priority; defaults to normal.' },
+        category: { type: 'string', description: 'Optional life/work area, such as 工作, 生活, 学习.' },
         project: { type: 'string', description: 'Optional project or tag name.' },
         notes: { type: 'string', description: 'Optional details or context.' },
       },
@@ -92,7 +97,8 @@ function registerTools(ctx, store) {
           description: 'Group or exact-status filter; defaults to active.',
         },
         project: { type: 'string', description: 'Optional exact project name filter.' },
-        keyword: { type: 'string', description: 'Optional case-insensitive search over id, title, project, and notes.' },
+        category: { type: 'string', description: 'Optional exact category filter (工作/生活/学习…).' },
+        keyword: { type: 'string', description: 'Optional case-insensitive search over id, title, category, project, and notes.' },
       },
     },
     output: {
@@ -109,7 +115,7 @@ function registerTools(ctx, store) {
     },
     async execute(args) {
       const status = args?.status ?? 'active'
-      const items = await store.list({ status, project: args?.project, keyword: args?.keyword })
+      const items = await store.list({ status, project: args?.project, category: args?.category, keyword: args?.keyword })
       const lines = items.length === 0
         ? 'No matching todo items.'
         : items.map((item, index) => {
@@ -118,8 +124,9 @@ function registerTools(ctx, store) {
             : item.status === 'canceled' ? '[-]' : item.status === 'in_progress' ? '[~]' : '[ ]'
           const priority = item.priority === 'high' ? ' !high' : item.priority === 'low' ? ' low' : ''
           const project = item.project === null ? '' : ` @${item.project}`
+          const category = item.category === null || item.category === undefined ? '' : ` #${item.category}`
           const due = item.dueAt === null ? '' : ` (due ${item.dueAt})`
-          return `${index + 1}. ${box} ${item.title}${priority}${project}${due}  id=${item.id}`
+          return `${index + 1}. ${box} ${item.title}${priority}${category}${project}${due}  id=${item.id}`
         }).join('\n')
       return { count: items.length, items, text: lines }
     },
@@ -143,6 +150,7 @@ function registerTools(ctx, store) {
         title: { type: 'string' },
         dueAt: { type: 'string', description: 'ISO 8601 timestamp with timezone, or empty to clear.' },
         priority: { type: 'string', enum: ['high', 'normal', 'low'] },
+        category: { type: 'string', description: 'Category (area) name, or empty to clear.' },
         project: { type: 'string' },
         notes: { type: 'string' },
       },
@@ -185,13 +193,16 @@ export function apply(ctx, config = {}) {
     : DEFAULT_VAULT_DIR
   const port = Number.isInteger(config.port) && config.port > 0 ? config.port : DEFAULT_PORT
   const store = new TodoStore(vaultDir)
-  const api = createHubApi({ store, port, logger: ctx.logger })
+  const knowledge = new KnowledgeStore(vaultDir)
+  const sessions = createSessionBridge(ctx)
+  const api = createHubApi({ store, knowledge, sessions, port, logger: ctx.logger })
 
   ctx.effect(() => {
     let closed = false
     api.start().then(
       () => {
         if (!closed) ctx.logger.info(`[todo-sidebar] vault: ${vaultDir}`)
+        if (!closed) ctx.logger.info(`[todo-sidebar] knowledge: ${knowledge.info().filePath}`)
       },
       (error) => {
         if (!closed) ctx.logger.warn(`[todo-sidebar] local API failed to start: ${error?.message ?? String(error)}`)
@@ -204,7 +215,10 @@ export function apply(ctx, config = {}) {
   }, 'todo-sidebar: local API')
 
   ctx.effect(() => {
-    const disposers = registerTools(ctx, store)
+    const disposers = [
+      ...registerTools(ctx, store),
+      ...registerExtraTools(ctx, { knowledge, sessions, store, vaultDir }),
+    ]
     return () => {
       for (const dispose of disposers) dispose()
     }

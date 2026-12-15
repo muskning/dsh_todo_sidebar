@@ -1,7 +1,7 @@
 {
   "name": "@local/sidepanel",
-  "version": "1.5.0",
-  "description": "Personal todo app sidebar (todos.json + TODO.md): dashboard, grouped time-ordered list, month/week calendar, gantt, and agent tools",
+  "version": "1.7.0",
+  "description": "Personal hub sidebar: a phone-style bottom-tab archive (home overview, things with todos/calendar/gantt/reports, memory with knowledge base, conversation recall, and the about-me persona), plus twelve agent tools",
   "private": true,
   "type": "module",
   "engines": { "dsh": "^0.3.0-rc.1" },
@@ -11,7 +11,7 @@
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
-  "files": ["index.js", "client.js", "todo-store.js", "todo-api.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg"],
+  "files": ["index.js", "client.js", "todo-store.js", "todo-api.js", "knowledge-store.js", "session-bridge.js", "report.js", "hub-tools.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg"],
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": {

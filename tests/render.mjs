@@ -21,9 +21,9 @@ const check = (ok, label) => {
   if (!ok) failures++
 }
 
-for (const [view, groupBy, markers, calMode] of VIEWS) {
+for (const [view, groupBy, markers, calMode, extra] of VIEWS) {
   try {
-    const { component, cleanups } = loadPanel(React, view, groupBy, undefined, calMode)
+    const { component, cleanups } = loadPanel(React, view, groupBy, undefined, calMode, undefined, extra ?? {})
     const markup = renderToStaticMarkup(React.createElement(component, {
       sessionId: 'test-session',
       t: undefined,
