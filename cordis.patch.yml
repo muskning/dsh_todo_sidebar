@@ -1,3 +1,7 @@
+# dsh_todo_sidebar bundle patch: inserts the Host half (local API + agent tools).
+# The panel keeps its vault at ~/dsh-vault by default; override it with
+# config.vaultDir (data directory) and config.port (first loopback port).
 - insert:
     - id: sidepanel
       name: '@local/sidepanel'
+      config: {}

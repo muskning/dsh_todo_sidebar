@@ -2,6 +2,10 @@
 
 Personal hub adds a **个人中心** tab to the right sidebar of a session. The panel is a personal archive over one local vault, triaged by four phone-style bottom tabs: **首页** (a whole-life overview), **待办** (one todo list through four lenses), **知识库** (the documents you write and manage), and **我的** (cross-conversation distilled recall and the auto-organized about-me persona) — plus thirteen agent tools. The long-term direction is a personal Jarvis: the place where the agent learns who you are, keeps your history, and manages your things; a hub for external apps and smart-home integrations is planned on top of the same vault.
 
+## Installation
+
+The package is a standard DSH bundle: `package.json` declares `dsh.bundle.patch`, `dsh.client` (`platform: web`, `immediately: true`, and the client packages it needs), `engines.dsh`, the entry `exports`, a `files` whitelist, an icon, and `locale/<language>.json` metadata whose `detail` path is this file. Install it by pointing **Plugins → Add plugin** (or `plugin_manager`'s `install_bundle`) at the directory, or at `git+https://github.com/muskning/dsh_todo_sidebar.git`; the profile records `@local/sidepanel` and loads the Host half from `cordis.patch.yml`. It runs on DSH 0.3.x and needs no build step — `client.js` is loaded as-is.
+
 ## Usage
 
 1. Open the right sidebar in a session with the expand button in the conversation header, then pick the **个人中心** entry box. The panel opens on **首页**, and its header follows the active bottom tab (首页 / 待办 / 知识库 / 我的) instead of repeating the host tab name. The four tabs sit at the bottom edge, phone-app style, one inline glyph each.
