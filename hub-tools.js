@@ -14,7 +14,7 @@ import { buildReport, saveReport } from './report.js'
  * @param deps - stores and bridge owned by the plugin.
  * @returns disposers for every registration.
  */
-export function registerExtraTools(ctx, { knowledge, sessions, store, vaultDir }) {
+export function registerExtraTools(ctx, { knowledge, sessions, store, vaultDir, memories, persona }) {
   const disposers = []
 
   disposers.push(ctx.tools.register({
@@ -177,7 +177,7 @@ export function registerExtraTools(ctx, { knowledge, sessions, store, vaultDir }
     },
     async execute(args) {
       if (!sessions.available()) {
-        return { ok: false, count: 0, items: [], text: 'Session search is unavailable: the host did not mount ctx.sessionQuery.' }
+        return { ok: false, count: 0, items: [], text: 'Session search is unavailable: neither the host session service nor the on-disk session store is readable.' }
       }
       const items = await sessions.search({ query: args?.query, limit: args?.limit ?? 10 })
       const lines = items.length === 0
@@ -216,7 +216,7 @@ export function registerExtraTools(ctx, { knowledge, sessions, store, vaultDir }
     },
     async execute(args) {
       if (!sessions.available()) {
-        return { ok: false, message: 'Session read is unavailable: the host did not mount ctx.sessionQuery.' }
+        return { ok: false, message: 'Session read is unavailable: neither the host session service nor the on-disk session store is readable.' }
       }
       const detail = await sessions.read(args?.id)
       const budget = Math.min(20000, Math.max(1000, Number(args?.maxChars) || 12000))
@@ -229,6 +229,58 @@ export function registerExtraTools(ctx, { knowledge, sessions, store, vaultDir }
         transcript,
         message: `Session: ${title}\n\n${transcript}`,
       }
+    },
+  }))
+
+  disposers.push(ctx.tools.register({
+    name: 'hub_memory_distill',
+    host: 'independent',
+    description:
+      'Distill the user\'s earlier conversations into durable memory notes for the personal hub. '
+      + 'The host scans persisted dsh sessions that changed since the last pass, asks the model for the reusable '
+      + 'takeaways (decisions, preferences, methods, lessons, follow-ups), drops notes already covered by the knowledge '
+      + 'base, and stores the rest as knowledge entries tagged with status "auto". '
+      + 'Use it when the user asks to 整理记忆 / 记住这些对话, or after a long working session worth remembering. '
+      + 'Safe to call repeatedly: unchanged conversations are skipped, so only new activity is processed.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        limit: { type: 'integer', minimum: 1, maximum: 10, description: 'Maximum conversations to process this pass; defaults to 2.' },
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        properties: {
+          ok: { type: 'boolean' },
+          processed: { type: 'integer' },
+          created: { type: 'integer' },
+          skipped: { type: 'integer' },
+          failures: { type: 'array', items: { type: 'object' } },
+          message: { type: 'string' },
+        },
+        required: ['ok'],
+      },
+      render: (_args, value) => [{ type: 'text', text: value.message ?? 'Memory distilled.' }],
+    },
+    async execute(args) {
+      if (memories === undefined) {
+        return { ok: false, message: 'Memory distillation is not configured in this host.' }
+      }
+      const state = await memories.status()
+      if (!state.available) {
+        return { ok: false, message: state.lastError ?? 'Memory distillation is unavailable: the host did not mount ctx.llm or the session store is unreadable.' }
+      }
+      const result = await memories.run({ limit: args?.limit ?? 2 })
+      if (result.running === true) {
+        return { ok: true, processed: 0, created: 0, skipped: 0, failures: [], message: 'A memory pass is already running; retry when it finishes.' }
+      }
+      const counts = await knowledge.counts()
+      const failures = result.failures ?? []
+      const message = `Processed ${result.processed} conversation(s): ${result.created} new memory note(s), ${result.skipped} duplicate(s) skipped`
+        + `${failures.length === 0 ? '' : `, ${failures.length} failed`}. Knowledge base holds ${counts.total} entries.`
+      return { ok: true, processed: result.processed, created: result.created, skipped: result.skipped, failures, message }
     },
   }))
 
@@ -345,8 +397,9 @@ export function registerExtraTools(ctx, { knowledge, sessions, store, vaultDir }
     async execute(args) {
       if (typeof args?.content !== 'string') throw new Error('content must be a string')
       const content = args.content
-      const persona = await knowledge.savePersona(content)
-      return { ok: true, path: persona.path, message: `Updated the about-me profile (${content.length} chars).` }
+      const personaDoc = await knowledge.savePersona(content)
+      if (persona !== undefined) await persona.touch({ manual: true })
+      return { ok: true, path: personaDoc.path, message: `Updated the about-me profile (${content.length} chars).` }
     },
   }))
 

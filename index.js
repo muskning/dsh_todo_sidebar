@@ -2,8 +2,9 @@
  * Host half of the dsh todo sidebar plugin.
  *
  * Owns the personal todo store (`todos.json` + generated `TODO.md`), serves
- * the loopback JSON API the sidebar panel polls, and registers the three
- * model-facing hub todo tools. Rendering lives in `client.js`.
+ * the loopback JSON API the sidebar panel polls, and registers the hub tools
+ * for todos, knowledge, conversations, memory distillation, and persona.
+ * Rendering lives in `client.js`.
  */
 
 import * as os from 'node:os'
@@ -11,6 +12,10 @@ import * as path from 'node:path'
 import { TodoStore } from './todo-store.js'
 import { KnowledgeStore } from './knowledge-store.js'
 import { createSessionBridge } from './session-bridge.js'
+import { createSessionSource } from './session-source.js'
+import { createLlmBridge } from './llm-bridge.js'
+import { createMemoryDistiller } from './extract.js'
+import { createPersonaAuto } from './persona-auto.js'
 import { createHubApi } from './todo-api.js'
 import { registerExtraTools } from './hub-tools.js'
 
@@ -194,8 +199,12 @@ export function apply(ctx, config = {}) {
   const port = Number.isInteger(config.port) && config.port > 0 ? config.port : DEFAULT_PORT
   const store = new TodoStore(vaultDir)
   const knowledge = new KnowledgeStore(vaultDir)
-  const sessions = createSessionBridge(ctx)
-  const api = createHubApi({ store, knowledge, sessions, port, logger: ctx.logger })
+  const source = createSessionSource()
+  const sessions = createSessionBridge(ctx, { source })
+  const llm = createLlmBridge(ctx, typeof config.llm === 'object' && config.llm !== null ? config.llm : {})
+  const memories = createMemoryDistiller({ knowledge, llm, source, vaultDir, logger: ctx.logger })
+  const persona = createPersonaAuto({ knowledge, store, llm, logger: ctx.logger })
+  const api = createHubApi({ store, knowledge, sessions, memories, persona, port, logger: ctx.logger })
 
   ctx.effect(() => {
     let closed = false
@@ -217,7 +226,7 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => {
     const disposers = [
       ...registerTools(ctx, store),
-      ...registerExtraTools(ctx, { knowledge, sessions, store, vaultDir }),
+      ...registerExtraTools(ctx, { knowledge, sessions, store, vaultDir, memories, persona }),
     ]
     return () => {
       for (const dispose of disposers) dispose()

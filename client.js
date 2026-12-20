@@ -101,11 +101,12 @@ window.__ModuleLoader__.load({
         'overview.categories': '分类',
         'overview.categoriesEmpty': '还没有分类',
         'overview.empty': '还没有待办。在对话里说「提醒我…」就会创建',
-        'home.persona': '关于我',
-        'home.personaEmpty': '还没有自我介绍。到「记忆 → 关于我」写下你自己，Agent 会更懂你',
-        'home.memory': '最近记忆',
-        'home.memoryEmpty': '还没有记忆条目。知识条目和会话摘要都会出现在这里',
-        'home.viewAll': '查看全部记忆',
+        'home.done': '最近完成',
+        'home.doneEmpty': '还没有完成的事项。勾掉一个，这里会留下最近的成果',
+        'home.doneMeta': '完成于 {date}',
+        'home.memory': '最近回忆',
+        'home.memoryEmpty': '还没有回忆条目。记忆提炼与手写条目都会出现在这里',
+        'home.viewAll': '查看全部回忆',
         'list.search': '搜索标题 / 项目 / 备注',
         'list.status.active': '未完成',
         'list.status.all': '全部',
@@ -192,6 +193,23 @@ window.__ModuleLoader__.load({
         'notice.failed': '操作失败：{error}',
         'confirm.delete': '删除这条待办？',
         'knowledge.entries': '知识库',
+        'knowledge.recall': '回忆',
+        'knowledge.auto': '自动提炼',
+        'knowledge.sourceOpen': '查看来源对话',
+        'knowledge.recallEmpty': '还没有整理出记忆。点上方「立即整理」，或让 Agent 用 hub_memory_distill 提炼最近的对话',
+        'memory.loading': '正在读取整理进度…',
+        'memory.unavailable': '模型服务不可用，无法自动整理',
+        'memory.pending': '待提炼 {count} 个对话',
+        'memory.upToDate': '对话都已整理',
+        'memory.running': '正在整理…',
+        'memory.run': '立即整理',
+        'memory.lastRun': '上次整理 {time}',
+        'memory.created': '新增 {count} 条记忆',
+        'memory.failed': '上次整理失败：{error}',
+        'persona.running': '正在根据记忆自动整理…',
+        'persona.generated': '整理于 {time}',
+        'persona.rerun': '重新整理',
+        'persona.autoFailed': '自动整理失败，稍后会自动重试',
         'knowledge.sessions': '对话',
         'knowledge.persona': '关于我',
         'knowledge.search': '搜索标题 / 正文 / 标签',
@@ -302,11 +320,12 @@ window.__ModuleLoader__.load({
         'overview.categories': 'Categories',
         'overview.categoriesEmpty': 'No categories yet',
         'overview.empty': 'No todos yet. Say "remind me…" in the chat to create one',
-        'home.persona': 'About me',
-        'home.personaEmpty': 'No self-introduction yet. Add one under Memory → About me so the agent understands you',
-        'home.memory': 'Recent memory',
-        'home.memoryEmpty': 'No memory entries yet. Knowledge notes and session digests will show up here',
-        'home.viewAll': 'View all memory',
+        'home.done': 'Recently done',
+        'home.doneEmpty': 'No completed items yet. Check one off and recent wins will show up here',
+        'home.doneMeta': 'Done {date}',
+        'home.memory': 'Recent memories',
+        'home.memoryEmpty': 'No memories yet. Distilled and hand-written notes will show up here',
+        'home.viewAll': 'View all memories',
         'list.search': 'Search title / project / notes',
         'list.status.active': 'Open',
         'list.status.all': 'All',
@@ -393,6 +412,23 @@ window.__ModuleLoader__.load({
         'notice.failed': 'Action failed: {error}',
         'confirm.delete': 'Delete this todo?',
         'knowledge.entries': 'Knowledge',
+        'knowledge.recall': 'Recall',
+        'knowledge.auto': 'Auto',
+        'knowledge.sourceOpen': 'Open source chat',
+        'knowledge.recallEmpty': 'No memories distilled yet. Use “Distill now” above, or let the agent run hub_memory_distill over recent conversations',
+        'memory.loading': 'Reading distillation progress…',
+        'memory.unavailable': 'The model service is unavailable; auto-distill is off',
+        'memory.pending': '{count} conversation(s) pending',
+        'memory.upToDate': 'All conversations distilled',
+        'memory.running': 'Distilling…',
+        'memory.run': 'Distill now',
+        'memory.lastRun': 'Last pass {time}',
+        'memory.created': '{count} new memories',
+        'memory.failed': 'Last pass failed: {error}',
+        'persona.running': 'Auto-organizing from memory…',
+        'persona.generated': 'Organized {time}',
+        'persona.rerun': 'Reorganize',
+        'persona.autoFailed': 'Auto-organize failed; it will retry later',
         'knowledge.sessions': 'Conversations',
         'knowledge.persona': 'About me',
         'knowledge.search': 'Search title / body / tags',
@@ -484,8 +520,6 @@ window.__ModuleLoader__.load({
 .tsw-tab svg { width: 19px; height: 19px; }
 .tsw-tab[data-active="true"] { color: var(--dsw-alias-state-business-primary); }
 .tsw-tab[data-active="true"] span { font-weight: 600; }
-.tsw-memo { display: block; width: 100%; padding: 8px 10px; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11.5px; line-height: 1.6; text-align: left; white-space: pre-wrap; word-break: break-word; cursor: pointer; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 10px; }
-.tsw-memo:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l4); }
 .tsw-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; padding-right: 2px; overflow-y: auto; overscroll-behavior: contain; }
 .tsw-hero { display: flex; flex: none; flex-direction: column; gap: 12px; padding: 14px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 14px; }
 .tsw-hero-row { display: flex; gap: 12px; align-items: center; }
@@ -645,6 +679,10 @@ window.__ModuleLoader__.load({
 .tsw-kb-snippet { display: -webkit-box; overflow: hidden; font-size: 11.5px; color: var(--dsw-alias-label-secondary); word-break: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .tsw-kb-body { max-height: 260px; padding: 0 10px 8px; overflow: auto; font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
 .tsw-kb-actions { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 9px; }
+.tsw-kb-tag[data-kind="auto"] { color: var(--dsw-alias-state-business-primary); background: var(--dsw-alias-state-business-tertiary); }
+.tsw-memory-strip { display: flex; flex: none; gap: 8px; align-items: flex-start; justify-content: space-between; padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 11px; }
+.tsw-memory-lines { display: flex; flex-direction: column; min-width: 0; }
+.tsw-memory-strip .tsw-note { padding: 0; }
 .tsw-tag { padding: 2px 8px; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 10.5px; cursor: pointer; background: transparent; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 999px; }
 .tsw-tag[data-active="true"] { color: var(--dsw-alias-state-business-primary); background: var(--dsw-alias-state-business-tertiary); border-color: var(--dsw-alias-state-business-primary); }
 .tsw-form { display: flex; flex: none; flex-direction: column; gap: 7px; padding: 10px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 12px; }
@@ -822,7 +860,7 @@ window.__ModuleLoader__.load({
       const [expandedId, setExpandedId] = React.useState(null)
       const [collapsedGroups, setCollapsedGroups] = React.useState(() => new Set())
       // Knowledge, conversations, and reports: mounted on demand, one state each.
-      const [knowledgeMode, setKnowledgeMode] = React.useState('entries')
+      const [knowledgeMode, setKnowledgeMode] = React.useState('recall')
       const [knowledgeItems, setKnowledgeItems] = React.useState([])
       const [knowledgeTags, setKnowledgeTags] = React.useState([])
       const [knowledgeQuery, setKnowledgeQuery] = React.useState('')
@@ -848,7 +886,15 @@ window.__ModuleLoader__.load({
       const [personaContent, setPersonaContent] = React.useState('')
       const [personaDraft, setPersonaDraft] = React.useState('')
       const [personaPhase, setPersonaPhase] = React.useState('idle')
+      // Cross-conversation distillation and the auto-organized persona (v1.8).
+      const [memoryStatus, setMemoryStatus] = React.useState(null)
+      const [memoryPhase, setMemoryPhase] = React.useState('idle')
+      const [memoryTick, setMemoryTick] = React.useState(0)
+      const [personaMeta, setPersonaMeta] = React.useState(null)
+      const [personaAuto, setPersonaAuto] = React.useState('idle')
       const infoRef = React.useRef(null)
+      const memoryAutoKicked = React.useRef(false)
+      const personaAutoInFlight = React.useRef(false)
       const noticeTimer = React.useRef(null)
       const sentTimer = React.useRef(null)
 
@@ -926,7 +972,7 @@ window.__ModuleLoader__.load({
       /** Knowledge entries load on the memory tab's knowledge mode, and peek on home. */
       React.useEffect(() => {
         const onHome = view === 'home'
-        if (!onHome && (view !== 'memory' || knowledgeMode !== 'entries')) return undefined
+        if (!onHome && (view !== 'memory' || knowledgeMode !== 'recall')) return undefined
         let cancelled = false
         setKnowledgePhase((current) => (current === 'ready' ? current : 'loading'))
         const timer = setTimeout(() => {
@@ -938,7 +984,11 @@ window.__ModuleLoader__.load({
           request(`/knowledge${suffix === '' ? '' : `?${suffix}`}`).then((data) => {
             if (cancelled) return
             setKnowledgeItems(Array.isArray(data?.items) ? data.items : [])
-            setKnowledgeTags(Array.isArray(data?.tags) ? data.tags : [])
+            setKnowledgeTags(Array.isArray(data?.tags)
+              ? data.tags
+                .map((entry) => (typeof entry === 'string' ? entry : entry?.tag))
+                .filter((tag) => typeof tag === 'string' && tag !== '')
+              : [])
             setKnowledgePhase('ready')
           }).catch((error) => {
             if (cancelled) return
@@ -955,6 +1005,57 @@ window.__ModuleLoader__.load({
           clearTimeout(timer)
         }
       }, [view, knowledgeMode, knowledgeQuery, knowledgeTag, reloadKey, showNotice, t])
+
+      /**
+       * Cross-conversation distillation: poll the host status, auto-start one pass
+       * per visit when conversations are pending, and reload the recall list when
+       * a pass finishes. `memoryTick` restarts the loop after a manual trigger.
+       */
+      React.useEffect(() => {
+        if (view !== 'memory') {
+          memoryAutoKicked.current = false
+          return undefined
+        }
+        let cancelled = false
+        let timer = null
+        let primed = false
+        let seenResult = null
+        const poll = () => {
+          request('/memories/status').then((data) => {
+            if (cancelled) return
+            const status = data ?? {}
+            setMemoryStatus(status)
+            setMemoryPhase('ready')
+            if (status.available !== false && status.running !== true && !primed) {
+              primed = true
+              if (Number(status.pending) > 0 && !memoryAutoKicked.current) {
+                memoryAutoKicked.current = true
+                startDistill()
+                return
+              }
+            }
+            const at = typeof status?.lastResult?.at === 'string' ? status.lastResult.at : null
+            if (at !== null && at !== seenResult && status.running !== true) {
+              seenResult = at
+              refresh()
+            }
+            timer = setTimeout(poll, status.running === true ? 2500 : status.available === false ? 30000 : 15000)
+          }).catch((error) => {
+            if (cancelled) return
+            if (error?.code === 'offline') {
+              setPhase('offline')
+              return
+            }
+            setMemoryPhase('error')
+            timer = setTimeout(poll, 20000)
+          })
+        }
+        void poll()
+        return () => {
+          cancelled = true
+          if (timer !== null) clearTimeout(timer)
+        }
+      }, [view, memoryTick])
 
       /** Prior conversations come from the host session-query service when mounted. */
       React.useEffect(() => {
@@ -1042,9 +1143,9 @@ window.__ModuleLoader__.load({
         }
       }, [view, taskMode, reportRange, reportOffset, reportScope, reloadKey, showNotice, t])
 
-      /** The about-me doc loads on the memory tab and on the home preview. */
+      /** The about-me doc loads on the memory tab only. */
       React.useEffect(() => {
-        if (view !== 'home' && (view !== 'memory' || knowledgeMode !== 'persona')) return undefined
+        if (view !== 'memory' || knowledgeMode !== 'persona') return undefined
         let cancelled = false
         setPersonaPhase((current) => (current === 'ready' ? current : 'loading'))
         request('/persona').then((data) => {
@@ -1053,6 +1154,13 @@ window.__ModuleLoader__.load({
           setPersonaContent(content)
           setPersonaDraft(content)
           setPersonaPhase('ready')
+          const meta = {
+            generatedAt: typeof data?.generatedAt === 'string' ? data.generatedAt : null,
+            stale: data?.stale === true,
+            available: data?.available !== false,
+          }
+          setPersonaMeta(meta)
+          if (meta.stale && meta.available) runPersonaRefresh()
         }).catch((error) => {
           if (cancelled) return
           if (error?.code === 'offline') {
@@ -1247,6 +1355,7 @@ window.__ModuleLoader__.load({
         void mutate(async () => {
           await request('/persona', { method: 'PUT', body: JSON.stringify({ content: personaDraft }) })
           setPersonaContent(personaDraft)
+          setPersonaMeta((current) => ({ generatedAt: new Date().toISOString(), stale: false, available: current?.available ?? true }))
         }, t('notice.personaSaved'))
       }
 
@@ -1257,6 +1366,51 @@ window.__ModuleLoader__.load({
           '',
           t('prompt.personaInstruction'),
         ].join('\n'))
+      }
+
+      /** Run one background distillation pass, then restart the status poller. */
+      const startDistill = () => {
+        setMemoryStatus((current) => (current === null ? current : { ...current, running: true, lastError: null }))
+        request('/memories/run', { method: 'POST', body: JSON.stringify({ limit: 2 }) }).then((data) => {
+          if (data !== null && typeof data === 'object') setMemoryStatus((current) => ({ ...(current ?? {}), ...data }))
+          setMemoryTick((tick) => tick + 1)
+        }).catch((error) => {
+          if (error?.code === 'offline') {
+            setPhase('offline')
+            return
+          }
+          setMemoryStatus((current) => (current === null ? current : { ...current, running: false }))
+          showNotice('error', t('notice.failed', { error: error?.message ?? String(error) }))
+        })
+      }
+
+      /** Auto-organize the persona once; shared by the panel mount and the rerun button. */
+      const runPersonaRefresh = () => {
+        if (personaAutoInFlight.current) return
+        personaAutoInFlight.current = true
+        setPersonaAuto('running')
+        request('/persona/refresh', { method: 'POST' }).then((data) => {
+          personaAutoInFlight.current = false
+          const content = typeof data?.content === 'string' ? data.content : ''
+          if (content !== '') {
+            setPersonaContent(content)
+            setPersonaDraft(content)
+          }
+          setPersonaMeta({
+            generatedAt: typeof data?.generatedAt === 'string' ? data.generatedAt : null,
+            stale: false,
+            available: true,
+          })
+          setPersonaAuto('ready')
+        }).catch((error) => {
+          personaAutoInFlight.current = false
+          if (error?.code === 'offline') {
+            setPhase('offline')
+            setPersonaAuto('idle')
+            return
+          }
+          setPersonaAuto('error')
+        })
       }
 
       /** Current report parameters, shared by the preview effect and the save action. */
@@ -1804,19 +1958,27 @@ window.__ModuleLoader__.load({
         ),
       ]
 
-      /** The about-me card and the recent-memory peek close the home dashboard. */
+      /** Recent wins and the recent-memory peek head the home dashboard sections. */
       const renderHome = () => {
-        const personaPreview = personaContent.trim()
+        const recentDone = [...doneItems]
+          .sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt))
+          .slice(0, 3)
         const memoryPeek = knowledgeItems.slice(0, 3)
         return h('div', { className: 'tsw-body' },
           ...renderHomeTop(),
           h('div', { className: 'tsw-section' },
-            sectionHead(t('home.persona')),
-            h('button', {
-              type: 'button',
-              className: 'tsw-memo',
-              onClick: () => goMemory('persona'),
-            }, personaPreview === '' ? t('home.personaEmpty') : (personaPreview.length > 140 ? `${personaPreview.slice(0, 140)}…` : personaPreview)),
+            sectionHead(t('home.done'), doneItems.length),
+            recentDone.length === 0
+              ? h('div', { className: 'tsw-note' }, t('home.doneEmpty'))
+              : recentDone.map(item => h('div', {
+                key: item.id,
+                className: 'tsw-row',
+                role: 'button',
+                tabIndex: 0,
+                onClick: () => goTodos({ status: 'done', query: item.title }),
+              },
+                h('span', { className: 'tsw-row-title' }, item.title),
+                h('span', { className: 'tsw-row-meta' }, t('home.doneMeta', { date: (item.completedAt ?? item.updatedAt).slice(0, 10) })))),
           ),
           h('div', { className: 'tsw-section' },
             sectionHead(t('home.memory'), knowledgeItems.length),
@@ -1828,14 +1990,14 @@ window.__ModuleLoader__.load({
                 className: 'tsw-row',
                 onClick: () => {
                   setView('memory')
-                  setKnowledgeMode('entries')
+                  setKnowledgeMode('recall')
                   setKnowledgeOpenId(entry.id)
                 },
               },
                 h('span', { className: 'tsw-row-title' }, entry.title),
                 h('span', { className: 'tsw-row-meta' }, entry.tags.slice(0, 2).join(' · ')))),
             h('div', { className: 'tsw-inline-actions' },
-              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => goMemory('entries') }, t('home.viewAll'))),
+              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => goMemory('recall') }, t('home.viewAll'))),
           ),
           ...renderHomeTodoSections(),
         )
@@ -2098,7 +2260,9 @@ window.__ModuleLoader__.load({
         const knowledgeCard = (entry) => {
           const open = knowledgeOpenId === entry.id
           const updated = typeof entry.updatedAt === 'string' ? entry.updatedAt.slice(0, 10) : ''
-          return h('div', { key: entry.id, className: 'tsw-kb-card', 'data-open': String(open) },
+          const auto = entry.status === 'auto'
+          const sourceSessionId = typeof entry.sourceSessionId === 'string' && entry.sourceSessionId !== '' ? entry.sourceSessionId : null
+          return h('div', { key: entry.id, className: 'tsw-kb-card', 'data-open': String(open), 'data-kind': auto ? 'auto' : 'manual' },
             h('div', {
               className: 'tsw-kb-head',
               role: 'button',
@@ -2110,12 +2274,21 @@ window.__ModuleLoader__.load({
             },
               h('div', { className: 'tsw-kb-title' }, entry.title),
               h('div', { className: 'tsw-kb-meta' },
+                auto ? h('span', { key: 'kind', className: 'tsw-kb-tag', 'data-kind': 'auto' }, t('knowledge.auto')) : null,
                 ...entry.tags.slice(0, 4).map(tag => h('span', { key: `tag-${tag}`, className: 'tsw-kb-tag' }, tag)),
                 updated === '' ? null : h('span', null, t('knowledge.updated', { date: updated })),
               ),
             ),
             open ? h('div', { className: 'tsw-kb-body' }, entry.body) : null,
             open ? h('div', { className: 'tsw-kb-actions' },
+              sourceSessionId === null ? null : h('button', {
+                type: 'button',
+                className: 'tsw-ghost',
+                onClick: () => {
+                  setKnowledgeMode('sessions')
+                  setKnowledgeOpenId(sourceSessionId)
+                },
+              }, t('knowledge.sourceOpen')),
               h('button', { type: 'button', className: 'tsw-ghost', onClick: () => openKnowledgeForm(entry) }, t('knowledge.edit')),
               h('button', { type: 'button', className: 'tsw-ghost', onClick: () => injectKnowledge(entry) }, t('knowledge.inject')),
               h('button', { type: 'button', className: 'tsw-ghost tsw-danger', onClick: () => removeKnowledge(entry) }, t('knowledge.delete')),
@@ -2156,14 +2329,17 @@ window.__ModuleLoader__.load({
           ),
         )
 
-        const tagRow = knowledgeTags.length === 0 ? null : h('div', { className: 'tsw-chips' },
+        const tagChips = knowledgeTags
+          .map((entry) => (typeof entry === 'string' ? entry : entry?.tag))
+          .filter((tag) => typeof tag === 'string' && tag !== '')
+        const tagRow = tagChips.length === 0 ? null : h('div', { className: 'tsw-chips' },
           h('button', {
             type: 'button',
             className: 'tsw-tag',
             'data-active': String(knowledgeTag === null),
             onClick: () => setKnowledgeTag(null),
           }, t('knowledge.allTags')),
-          ...knowledgeTags.map(tag => h('button', {
+          ...tagChips.map(tag => h('button', {
             key: tag,
             type: 'button',
             className: 'tsw-tag',
@@ -2172,9 +2348,40 @@ window.__ModuleLoader__.load({
           }, tag)),
         )
 
+        /** Distillation status strip: backlog, last pass, and the rerun trigger. */
+        const memoryAvailable = memoryStatus !== null && memoryStatus.available !== false
+        const memoryRunning = memoryStatus?.running === true
+        const memoryPending = Number.isFinite(memoryStatus?.pending) ? memoryStatus.pending : 0
+        const memoryLines = []
+        if (memoryPhase === 'error' || (memoryPhase === 'ready' && !memoryAvailable)) {
+          memoryLines.push(t('memory.unavailable'))
+        } else if (memoryPhase !== 'ready') {
+          memoryLines.push(t('memory.loading'))
+        } else {
+          memoryLines.push(memoryRunning ? t('memory.running') : memoryPending > 0 ? t('memory.pending', { count: memoryPending }) : t('memory.upToDate'))
+          if (typeof memoryStatus.lastRunAt === 'string' && memoryStatus.lastRunAt !== '') {
+            memoryLines.push(t('memory.lastRun', { time: formatDue(memoryStatus.lastRunAt) }))
+          }
+          if (Number.isFinite(memoryStatus?.lastResult?.created) && memoryStatus.lastResult.created > 0) {
+            memoryLines.push(t('memory.created', { count: memoryStatus.lastResult.created }))
+          }
+        }
+        if (typeof memoryStatus?.lastError === 'string' && memoryStatus.lastError !== '') {
+          memoryLines.push(t('memory.failed', { error: memoryStatus.lastError }))
+        }
+        const memoryStrip = h('div', { className: 'tsw-memory-strip' },
+          h('div', { className: 'tsw-memory-lines' }, ...memoryLines.map((line, index) => h('div', { key: `memory-line-${index}`, className: 'tsw-note' }, line))),
+          h('button', {
+            type: 'button',
+            className: 'tsw-ghost',
+            disabled: memoryRunning || !memoryAvailable || memoryPhase !== 'ready',
+            onClick: startDistill,
+          }, memoryRunning ? t('memory.running') : t('memory.run')),
+        )
+
         const entriesBlock = knowledgePhase === 'ready'
           ? knowledgeItems.length === 0
-            ? emptyBox(t('knowledge.empty'))
+            ? emptyBox(t('knowledge.recallEmpty'))
             : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...knowledgeItems.map(knowledgeCard))
           : emptyBox(t('knowledge.loading'))
 
@@ -2236,6 +2443,8 @@ window.__ModuleLoader__.load({
 
         const personaBlock = h('div', { className: 'tsw-form' },
           h('div', { className: 'tsw-note' }, t('persona.hint')),
+          personaAuto === 'running' ? h('div', { className: 'tsw-note' }, t('persona.running')) : null,
+          personaAuto === 'error' ? h('div', { className: 'tsw-note' }, t('persona.autoFailed')) : null,
           personaPhase === 'ready'
             ? h('textarea', {
               className: 'tsw-textarea',
@@ -2252,11 +2461,20 @@ window.__ModuleLoader__.load({
               disabled: personaPhase !== 'ready' || personaDraft === personaContent,
               onClick: savePersona,
             }, t('persona.save')),
+            h('button', {
+              type: 'button',
+              className: 'tsw-ghost',
+              disabled: personaPhase !== 'ready' || personaAuto === 'running',
+              onClick: runPersonaRefresh,
+            }, t('persona.rerun')),
             h('button', { type: 'button', className: 'tsw-ghost', onClick: askAgentPersona }, t('persona.agent')),
           ),
+          typeof personaMeta?.generatedAt === 'string' && personaMeta.generatedAt !== ''
+            ? h('div', { className: 'tsw-note' }, t('persona.generated', { time: formatDue(personaMeta.generatedAt) }))
+            : null,
         )
 
-        const toolbar = knowledgeMode === 'entries'
+        const toolbar = knowledgeMode === 'recall'
           ? h('div', { className: 'tsw-toolbar' },
             h('input', {
               className: 'tsw-search',
@@ -2282,7 +2500,7 @@ window.__ModuleLoader__.load({
         return h('div', { className: 'tsw-body' },
           h('div', { className: 'tsw-toolbar' },
             h('div', { className: 'tsw-seg' },
-              [['entries', 'knowledge.entries'], ['sessions', 'knowledge.sessions'], ['persona', 'knowledge.persona']].map(([mode, key]) => h('button', {
+              [['recall', 'knowledge.recall'], ['sessions', 'knowledge.sessions'], ['persona', 'knowledge.persona']].map(([mode, key]) => h('button', {
                 key: mode,
                 type: 'button',
                 className: 'tsw-seg-btn',
@@ -2295,9 +2513,10 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', className: 'tsw-icon-btn', title: t('action.refresh'), onClick: refresh }, '↻'),
           ),
           toolbar,
-          knowledgeMode === 'entries' ? knowledgeFormView : null,
-          knowledgeMode === 'entries' ? tagRow : null,
-          knowledgeMode === 'entries' ? entriesBlock : knowledgeMode === 'sessions' ? sessionBlock : personaBlock,
+          knowledgeMode === 'recall' ? memoryStrip : null,
+          knowledgeMode === 'recall' ? knowledgeFormView : null,
+          knowledgeMode === 'recall' ? tagRow : null,
+          knowledgeMode === 'recall' ? entriesBlock : knowledgeMode === 'sessions' ? sessionBlock : personaBlock,
         )
       }
 

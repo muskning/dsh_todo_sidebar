@@ -28,6 +28,7 @@ import {
   saveReport,
 } from './report.js'
 import { SessionBridgeUnavailableError } from './session-bridge.js'
+import { LlmUnavailableError } from './llm-bridge.js'
 
 /** Requests are tiny JSON documents; anything larger is a bug or abuse. */
 const MAX_BODY_BYTES = 256 * 1024
@@ -93,7 +94,7 @@ function failureOf(error) {
   if (error instanceof KnowledgeAmbiguousError) {
     return { status: 409, body: { ok: false, error: error.message, candidates: error.titles } }
   }
-  if (error instanceof SessionBridgeUnavailableError) {
+  if (error instanceof SessionBridgeUnavailableError || error instanceof LlmUnavailableError) {
     return { status: 503, body: { ok: false, error: error.message, unavailable: true } }
   }
   if (error?.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
@@ -110,8 +111,11 @@ function isFilter(value) {
   return FILTERS.includes(value)
 }
 
-/** A non-negative integer query parameter; 0 when absent or malformed. */
+/** A non-negative integer query parameter; `fallback` when absent or malformed. */
 function intParam(value, fallback = 0) {
+  /* searchParams.get() returns null when absent; Number(null) is 0, which
+     would silently defeat the fallback. */
+  if (value === null || value === undefined || value === '') return fallback
   const parsed = Number(value)
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : fallback
 }
@@ -125,13 +129,13 @@ function textParam(value) {
 
 /**
  * One HTTP server around one {@link TodoStore} plus the optional knowledge,
- * session, and report services.
+ * session, memory-distiller, persona, and report services.
  *
  * `start()` walks the configured port and the next few when the first is
  * taken (several dsh surfaces may run at once); the resolved port is what the
  * panel discovers. `close()` is idempotent.
  */
-export function createHubApi({ store, knowledge, sessions, port = 37891, portSpan = 10, logger }) {
+export function createHubApi({ store, knowledge, sessions, memories, persona, port = 37891, portSpan = 10, logger }) {
   let server = null
   let activePort = null
   let disabled = false
@@ -265,7 +269,20 @@ export function createHubApi({ store, knowledge, sessions, port = 37891, portSpa
         sendJson(res, 503, { ok: false, error: 'knowledge store is not configured' })
         return
       }
-      sendJson(res, 200, { ok: true, ...await kb.getPersona() })
+      const detail = persona === undefined
+        ? { ...await kb.getPersona(), generatedAt: null, stale: false, available: false }
+        : await persona.read()
+      sendJson(res, 200, { ok: true, ...detail })
+      return
+    }
+
+    if (req.method === 'POST' && route === '/api/hub/persona/refresh') {
+      if (kb === undefined || persona === undefined) {
+        sendJson(res, 503, { ok: false, error: 'automatic persona organization is not configured', unavailable: true })
+        return
+      }
+      /* An unmounted llm service surfaces as LlmUnavailableError → 503. */
+      sendJson(res, 200, { ok: true, ...await persona.refresh() })
       return
     }
 
@@ -275,7 +292,39 @@ export function createHubApi({ store, knowledge, sessions, port = 37891, portSpa
         return
       }
       const body = await readJsonBody(req)
-      sendJson(res, 200, { ok: true, ...await kb.savePersona(body?.content) })
+      const saved = await kb.savePersona(body?.content)
+      if (persona !== undefined) await persona.touch({ manual: true })
+      sendJson(res, 200, { ok: true, ...saved })
+      return
+    }
+
+    /* ----------------------------- memory distiller ----------------------------- */
+
+    if (req.method === 'GET' && route === '/api/hub/memories/status') {
+      if (memories === undefined) {
+        sendJson(res, 200, { ok: true, available: false, running: false, pending: 0, lastRunAt: null, lastError: null, lastResult: null, route: null })
+        return
+      }
+      sendJson(res, 200, { ok: true, ...await memories.status() })
+      return
+    }
+
+    if (req.method === 'POST' && route === '/api/hub/memories/run') {
+      if (memories === undefined) {
+        sendJson(res, 503, { ok: false, error: 'memory distiller is not configured', unavailable: true })
+        return
+      }
+      const body = await readJsonBody(req)
+      const limit = Math.min(10, Math.max(1, intParam(body?.limit, 2)))
+      if (body?.wait === true) {
+        sendJson(res, 200, { ok: true, ...await memories.run({ limit }) })
+        return
+      }
+      /* Background pass: the panel polls /memories/status for completion. */
+      void memories.run({ limit }).catch((error) => {
+        logger?.warn?.(`[todo-sidebar] memory distill rejected: ${error?.message ?? String(error)}`)
+      })
+      sendJson(res, 202, { ok: true, started: true, ...await memories.status() })
       return
     }
 

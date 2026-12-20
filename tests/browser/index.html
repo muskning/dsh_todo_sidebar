@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>panel browser repro</title>
+<style>
+  :root {
+    --dsw-alias-label-primary: #e8e8e8;
+    --dsw-alias-label-secondary: #a6a6a8;
+    --dsw-alias-label-tertiary: #7b7b7f;
+    --dsw-alias-label-dimmed: #5a5a5e;
+    --dsw-alias-bg-layer-1: #242427;
+    --dsw-alias-border-l3: #38383c;
+    --dsw-alias-border-l4: #4c4c51;
+    --dsw-alias-state-business-primary: #6e9bff;
+    --dsw-alias-state-business-tertiary: rgba(110, 155, 255, 0.14);
+    --dsw-alias-state-success-primary: #46cf94;
+    --dsw-alias-state-error-primary: #ff7070;
+    --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.05);
+    --dsw-radius-sm: 8px;
+    --dsw-radius-md: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; display: flex; gap: 16px; background: #141416; color: #e8e8e8; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
+  #root { display: flex; width: 380px; height: 760px; overflow: hidden; background: #1b1b1e; border: 0.5px solid #2c2c30; border-radius: 16px; }
+  #root > div { flex: 1 1 auto; height: 100%; min-height: 0; }
+  #logs { flex: 1; margin: 0; font-size: 11px; color: #9a9aa0; white-space: pre-wrap; overflow: auto; max-height: 760px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<pre id="logs"></pre>
+<script src="./bundle.js"></script>
+</body>
+</html>

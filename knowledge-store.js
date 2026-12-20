@@ -106,6 +106,8 @@ function normalizeStored(raw) {
     body,
     tags: normalizeTags(raw.tags),
     source: cleanText(raw.source),
+    sourceSessionId: cleanText(raw.sourceSessionId),
+    status: raw.status === 'auto' ? 'auto' : 'user',
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
   }
@@ -420,6 +422,8 @@ export class KnowledgeStore {
     const body = normalizeBody(input.body)
     const tags = normalizeTags(input.tags)
     const source = cleanText(input.source)
+    const sourceSessionId = cleanText(input.sourceSessionId)
+    const status = input.status === 'auto' ? 'auto' : 'user'
     return this.enqueue(async () => {
       const now = new Date(this.now()).toISOString()
       const item = {
@@ -428,6 +432,8 @@ export class KnowledgeStore {
         body,
         tags,
         source,
+        sourceSessionId,
+        status,
         createdAt: now,
         updatedAt: now,
       }

@@ -12,6 +12,9 @@ import * as path from 'node:path'
 import { TodoStore, formatLocal } from '../todo-store.js'
 import { KnowledgeStore } from '../knowledge-store.js'
 import { createHubApi } from '../todo-api.js'
+import { createLlmBridge, parseJsonLoosely } from '../llm-bridge.js'
+import { createMemoryDistiller } from '../extract.js'
+import { createPersonaAuto } from '../persona-auto.js'
 
 let failures = 0
 function check(label, ok, detail) {
@@ -172,6 +175,8 @@ const kbCreated = await (await fetch(`${base}/knowledge`, {
 check('api kb create', kbCreated.ok === true && kbCreated.entry.title === 'API 知识', JSON.stringify(kbCreated))
 const kbList = await (await fetch(`${base}/knowledge`)).json()
 check('api kb list shape', kbList.ok === true && Array.isArray(kbList.items) && kbList.tags.some(tag => tag.tag === '报告'), JSON.stringify(kbList.tags))
+/* No limit param: the route default (200) must apply, not 0/1. */
+check('api kb list defaults to full list', kbList.items.length === 2 && kbList.counts.entries === 2, JSON.stringify({ items: kbList.items.length, counts: kbList.counts }))
 const kbSearch = await (await fetch(`${base}/knowledge/search?q=${encodeURIComponent('Markdown')}`)).json()
 check('api kb search', kbSearch.items.length === 1 && kbSearch.items[0].title === 'API 知识', JSON.stringify(kbSearch))
 const kbPatched = await (await fetch(`${base}/knowledge/${encodeURIComponent(kbCreated.entry.id)}`, {
@@ -219,6 +224,88 @@ check('api report file traversal is 400', (await fetch(`${base}/reports/file?nam
 const scoped = await (await fetch(`${base}/reports/preview?range=month&category=${encodeURIComponent('工作')}`)).json()
 check('api report scoped', scoped.ok === true && scoped.report.scope.category === '工作' && scoped.report.dimension === 'project', JSON.stringify(scoped.report?.scope))
 
+/* --------------------- memory distiller and auto persona --------------------- */
+
+check('llm parse fenced json', parseJsonLoosely('```json\n{"a":1}\n```').a === 1)
+const streamCalls = []
+const fakeLlm = {
+  listProviders: () => [{ id: 'fake' }],
+  listModels: () => [{ id: 'fake-model' }],
+  stream(options) {
+    streamCalls.push(options)
+    return (async function* generate() {
+      yield { type: 'text-delta', text: '{"memories":[]}' }
+    })()
+  },
+}
+const bridge = createLlmBridge({ get: name => (name === 'llm' ? fakeLlm : undefined) })
+check('llm bridge auto route', (await bridge.pickRoute()).model === 'fake-model')
+check('llm bridge completeJson', (await bridge.completeJson({ system: 's', user: 'u' })).memories.length === 0)
+check('llm bridge request shape', streamCalls.length === 1 && streamCalls[0].provider === 'fake' && streamCalls[0].messages[0].content[0].text === 'u')
+
+const distillerFiles = [{ id: 'sess-a', group: 'g', file: 'file-a', mtimeMs: 1000, size: 20 }]
+let extraSession = false
+const fakeSource = {
+  available: () => true,
+  scan: async () => (extraSession
+    ? [...distillerFiles, { id: 'sess-b', group: 'g', file: 'file-b', mtimeMs: 2000, size: 30 }]
+    : [...distillerFiles]),
+  summaryOf: async (file) => ({
+    title: file === 'file-a' ? '偏好讨论' : '发布讨论',
+    header: { createdAt: 1766000000000 },
+    messages: [{ role: 'user', text: '以后都用中文回答我' }, { role: 'assistant', text: '好的，之后默认中文。' }],
+  }),
+}
+const distillerLlm = {
+  available: () => true,
+  currentRoute: () => ({ provider: 'fake', model: 'fake-model' }),
+  completeJson: async () => ({ memories: [{ title: '默认中文沟通', body: '用户要求以后都用中文回答。', tags: ['偏好'] }] }),
+}
+const distiller = createMemoryDistiller({ knowledge, llm: distillerLlm, source: fakeSource, vaultDir: vault })
+const distillStatus = await distiller.status()
+check('distill status pending', distillStatus.available === true && distillStatus.pending === 1, JSON.stringify(distillStatus))
+const firstRun = await distiller.run({ limit: 2 })
+check('distill first run', firstRun.processed === 1 && firstRun.created === 1, JSON.stringify(firstRun))
+const autoEntries = await knowledge.list({ keyword: '默认中文沟通' })
+check('distill stores auto entry', autoEntries.length === 1 && autoEntries[0].status === 'auto' && autoEntries[0].sourceSessionId === 'sess-a', JSON.stringify(autoEntries))
+const stateFile = JSON.parse(await fs.readFile(path.join(vault, 'memories-state.json'), 'utf8'))
+check('distill checkpoint written', stateFile.sessions['sess-a']?.created === 1 && typeof stateFile.lastRunAt === 'string')
+extraSession = true
+const dedupeRun = await distiller.run({ limit: 2 })
+check('distill dedupe and process', dedupeRun.processed === 1 && dedupeRun.created === 0 && dedupeRun.skipped === 1, JSON.stringify(dedupeRun))
+check('distill settled', (await distiller.status()).pending === 0)
+
+const personaAuto = createPersonaAuto({
+  knowledge,
+  store,
+  llm: { available: () => true, complete: async () => '- 我是测试用户\n- 关注插件开发与知识整理' },
+})
+check('persona stale before auto', (await personaAuto.isStale()) === true)
+const personaRefresh = await personaAuto.refresh()
+check('persona auto refresh stores', personaRefresh.content.includes('测试用户') && (await knowledge.getPersona()).content.includes('插件开发'))
+check('persona fresh after refresh', (await personaAuto.isStale()) === false)
+await personaAuto.touch({ manual: true })
+check('persona touch records meta', typeof (await personaAuto.getMeta())?.generatedAt === 'string')
+
+/* ------------------------ memory and persona API routes ------------------------ */
+
+const wiredApi = createHubApi({ store, knowledge, memories: distiller, persona: personaAuto, port: 38941 })
+const wiredPort = await wiredApi.start()
+const wiredBase = `http://127.0.0.1:${wiredPort}/api/hub`
+const memoryStatusApi = await (await fetch(`${wiredBase}/memories/status`)).json()
+check('api memories status', memoryStatusApi.ok === true && memoryStatusApi.available === true && memoryStatusApi.pending === 0, JSON.stringify(memoryStatusApi))
+const memoryRunApi = await (await fetch(`${wiredBase}/memories/run`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ limit: 1, wait: true }),
+})).json()
+check('api memories run wait', memoryRunApi.ok === true && memoryRunApi.processed === 0, JSON.stringify(memoryRunApi))
+const personaApi = await (await fetch(`${wiredBase}/persona`)).json()
+check('api persona meta', personaApi.ok === true && typeof personaApi.generatedAt === 'string' && personaApi.stale === false, JSON.stringify(personaApi))
+const refreshedApi = await (await fetch(`${wiredBase}/persona/refresh`, { method: 'POST' })).json()
+check('api persona refresh', refreshedApi.ok === true && refreshedApi.content.includes('测试用户'), JSON.stringify(refreshedApi))
+await wiredApi.close()
+
 /* --------------------------- session degradation --------------------------- */
 
 const sessionsFallback = await (await fetch(`${base}/sessions`)).json()
@@ -226,6 +313,10 @@ check('api sessions degrade', sessionsFallback.ok === true && sessionsFallback.a
 check('api session detail is 503', (await fetch(`${base}/sessions/whatever`)).status === 503)
 const info = await (await fetch(`${base}/info`)).json()
 check('api info paths', typeof info.knowledgePath === 'string' && typeof info.personaPath === 'string' && typeof info.reportsDir === 'string', JSON.stringify(info))
+const degradedStatus = await (await fetch(`${base}/memories/status`)).json()
+check('api memories degrade', degradedStatus.ok === true && degradedStatus.available === false, JSON.stringify(degradedStatus))
+check('api memories run unconfigured is 503', (await fetch(`${base}/memories/run`, { method: 'POST' })).status === 503)
+check('api persona refresh unconfigured is 503', (await fetch(`${base}/persona/refresh`, { method: 'POST' })).status === 503)
 
 await api.close()
 await fs.rm(root, { recursive: true, force: true })

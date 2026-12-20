@@ -1,4 +1,7 @@
 tests/preview.html
 tests/shots/
+tests/browser/bundle.js
+tests/browser/node_modules/
 tests/.*.log
 tests/.probe.mjs
+tests/.standin-vault/

@@ -3,14 +3,17 @@
  *
  * The sidebar needs three things the browser half cannot reach: the list of
  * recent conversations, full-text hits across them, and one bounded transcript
- * for summarization. All three come from `ctx.sessionQuery`, which the shipped
- * web/desktop composition mounts; when that service is absent the bridge
- * reports itself unavailable instead of failing the panel.
+ * for summarization. The live `ctx.sessionQuery` service serves them when the
+ * composition mounts it; otherwise the bridge reads the persisted corpus under
+ * `~/.dsh/sessions` through {@link createSessionSource}. When neither source is
+ * available the bridge reports itself unavailable instead of failing the panel.
  *
  * Message extraction mirrors the first-party semantic text rules: user and
  * assistant `text` blocks only, so reasoning and tool envelopes never leak into
  * a digest.
  */
+
+import { SessionSourceUnavailableError, createSessionSource } from './session-source.js'
 
 /** Maximum messages kept for one transcript read. */
 const MAX_MESSAGES = 80
@@ -50,8 +53,11 @@ function head(text, limit) {
  * Create the bridge over one host context. The query service is resolved on
  * every call so the bridge works regardless of plugin load order.
  * @param ctx - host context carrying `get`.
+ * @param options - `source` seam over the on-disk corpus (tests).
  */
-export function createSessionBridge(ctx) {
+export function createSessionBridge(ctx, options = {}) {
+  const source = options.source ?? createSessionSource()
+
   /** The query service, or undefined when the composition lacks it. */
   function service() {
     try {
@@ -61,9 +67,19 @@ export function createSessionBridge(ctx) {
     }
   }
 
-  /** Whether the host mounted the session query service. */
+  /** Whether the host mounted the query service or the disk corpus is usable. */
   function available() {
-    return service() !== undefined
+    return service() !== undefined || source.available()
+  }
+
+  /** Run one disk-source call, mapping a missing corpus onto "unavailable". */
+  async function fromSource(task) {
+    try {
+      return await task()
+    } catch (error) {
+      if (error instanceof SessionSourceUnavailableError) throw new SessionBridgeUnavailableError()
+      throw error
+    }
   }
 
   /** A title from the projection cache when present; null otherwise. */
@@ -124,7 +140,10 @@ export function createSessionBridge(ctx) {
   /** Recent conversations, newest activity first, subagent sessions excluded. */
   async function list({ limit = DEFAULT_LIST_LIMIT } = {}) {
     const query = service()
-    if (query === undefined) throw new SessionBridgeUnavailableError()
+    if (query === undefined) {
+      if (!source.available()) throw new SessionBridgeUnavailableError()
+      return fromSource(() => source.list({ limit }))
+    }
     const records = await query.listSessions()
     const headers = records
       .map(record => record.header)
@@ -148,7 +167,10 @@ export function createSessionBridge(ctx) {
   /** Full-text search across sessions; hits keep the strongest snippet. */
   async function search({ query: text, limit = 10 } = {}) {
     const query = service()
-    if (query === undefined) throw new SessionBridgeUnavailableError()
+    if (query === undefined) {
+      if (!source.available()) throw new SessionBridgeUnavailableError()
+      return fromSource(() => source.search({ query: text, limit }))
+    }
     const needle = typeof text === 'string' ? text.trim() : ''
     if (needle.length === 0) return []
     const page = await query.searchSessions({ query: needle, limit: Math.max(1, limit) })
@@ -170,7 +192,10 @@ export function createSessionBridge(ctx) {
   /** Read one conversation into bounded user/assistant text turns. */
   async function read(id, { limit = MAX_MESSAGES } = {}) {
     const query = service()
-    if (query === undefined) throw new SessionBridgeUnavailableError()
+    if (query === undefined) {
+      if (!source.available()) throw new SessionBridgeUnavailableError()
+      return fromSource(() => source.read(id, { limit }))
+    }
     const snapshot = await query.readSession(id)
     const rows = []
     for (const event of snapshot.events) {

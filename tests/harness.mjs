@@ -77,7 +77,8 @@ export const KNOWLEDGE = [
   {
     id: 'kb-2', title: '会话摘要：待办面板设计',
     body: '- 提问：如何把待办统一到一个侧栏？\n- 结论：四个视图加分类分组，知识库和报告共享同一个存储。',
-    tags: ['会话摘要', '设计'], source: 'session:s-1', createdAt: iso(-3), updatedAt: iso(-3),
+    tags: ['会话摘要', '设计'], source: 'session:s-1', sourceSessionId: 's-1', status: 'auto',
+    createdAt: iso(-3), updatedAt: iso(-3),
   },
   {
     id: 'kb-3', title: '发布检查清单',
@@ -176,9 +177,9 @@ function makeReact(ReactReal, view, groupBy, expandedId, calMode, collapsedGroup
     13: calMode ?? 'month',
     14: 4,
     15: expandedId ?? null,
-    17: extra.knowledgeMode ?? 'entries',
+    17: extra.knowledgeMode ?? 'recall',
     18: KNOWLEDGE,
-    19: ['会话摘要', '发布', '插件', '设计'],
+    19: extra.knowledgeTags ?? ['会话摘要', '发布', '插件', '设计'],
     20: '',
     21: null,
     22: 'ready',
@@ -201,6 +202,15 @@ function makeReact(ReactReal, view, groupBy, expandedId, calMode, collapsedGroup
     39: extra.personaContent ?? PERSONA,
     40: extra.personaDraft ?? extra.personaContent ?? PERSONA,
     41: 'ready',
+    42: extra.memoryStatus ?? {
+      available: true, running: false, pending: 2, lastRunAt: iso(-1), lastError: null,
+      lastResult: { at: iso(-1), started: true, processed: 1, created: 2, skipped: 0, failures: [] },
+      route: { provider: 'deepseek', model: 'deepseek-chat' },
+    },
+    43: extra.memoryPhase ?? 'ready',
+    44: 0,
+    45: extra.personaMeta ?? { generatedAt: iso(-1), sources: { knowledge: 3, todos: 4 } },
+    46: extra.personaAuto ?? 'idle',
   }
   if (collapsedGroup !== undefined) forced[16] = new Set([collapsedGroup])
   let index = 0
@@ -261,19 +271,22 @@ export function loadPanel(React, view, groupBy, expandedId, calMode, collapsedGr
 }
 
 export const VIEWS = [
-  ['home', 'time', ['今天', '近 7 天完成', '即将到期', '关于我', '最近记忆', 'tsw-tab']],
+  ['home', 'time', ['今天', '近 7 天完成', '即将到期', '最近完成', '最近回忆', 'tsw-tab']],
   ['tasks', 'time', ['按时间', '已逾期', '逾期的高优先级任务', 'tsw-group-chevron']],
   ['tasks', 'project', ['按项目', '未分组']],
   ['tasks', 'category', ['按分类', '未分类']],
   ['tasks', 'time', ['tsw-cal-event', '今天'], undefined, { taskMode: 'calendar' }],
   ['tasks', 'time', ['tsw-week-strip', 'tsw-week-day'], 'week', { taskMode: 'calendar' }],
   ['tasks', 'time', ['tsw-gantt-bar', 'tsw-gantt-today', 'tsw-gantt-legend'], undefined, { taskMode: 'gantt' }],
-  ['memory', 'time', ['知识库', '对话', '关于我', '会话摘要', 'tsw-kb-card', '发布检查清单']],
+  ['memory', 'time', ['回忆', '对话', '关于我', '会话摘要', 'tsw-kb-card', '发布检查清单', 'tsw-memory-strip', '自动提炼', '待提炼 2 个对话', '立即整理']],
+  ['memory', 'time', ['会话摘要', '发布', 'tsw-kb-card'], undefined, { knowledgeTags: [{ tag: '会话摘要', count: 2 }, { tag: '发布', count: 1 }] }],
   ['memory', 'time', ['tsw-kb-title'], undefined, { knowledgeOpenId: 'kb-2' }],
+  ['memory', 'time', ['查看来源对话', '自动提炼'], undefined, { knowledgeOpenId: 'kb-2' }],
+  ['memory', 'time', ['模型服务不可用', '立即整理'], undefined, { memoryPhase: 'error' }],
   ['memory', 'time', ['tsw-form', '正文（支持 Markdown）'], undefined, { knowledgeForm: 'new' }],
   ['memory', 'time', ['搜索所有对话', 'tsw-session', '待办面板四视图改造'], undefined, { knowledgeMode: 'sessions' }],
   ['memory', 'time', ['tsw-digest', 'tsw-msg', '存为知识'], undefined, { knowledgeMode: 'sessions', knowledgeOpenId: 's-1' }],
-  ['memory', 'time', ['tsw-form', 'persona.md', '保存关于我', '让 Agent 帮我整理'], undefined, { knowledgeMode: 'persona' }],
+  ['memory', 'time', ['tsw-form', 'persona.md', '保存关于我', '重新整理', '让 Agent 帮我整理', '整理于'], undefined, { knowledgeMode: 'persona' }],
   ['tasks', 'time', ['周报', 'tsw-stats', '已保存的报告', '2026-W50.md'], undefined, { taskMode: 'reports' }],
   ['tasks', 'time', ['月报', 'tsw-report-group'], undefined, { taskMode: 'reports', reportRange: 'month' }],
 ]
