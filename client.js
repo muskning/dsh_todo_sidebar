@@ -17,13 +17,15 @@ window.__ModuleLoader__.load({
     const DAY_MS = 86400000
 
     /**
-     * Three bottom tabs, phone-app style: the overview home, the things board
-     * (todos/calendar/gantt/reports), and memory (knowledge/conversations/persona).
+     * Four bottom tabs, phone-app style: the overview home, the todo board
+     * (list/calendar/gantt/reports), the knowledge base (entries, tags, search),
+     * and me (distilled recall and about-me).
      */
     const TABS = [
       ['home', 'tab.home', HomeIcon],
       ['tasks', 'tab.tasks', TasksIcon],
-      ['memory', 'tab.memory', MemoryIcon],
+      ['knowledge', 'tab.knowledge', KnowledgeIcon],
+      ['memory', 'tab.memory', MeIcon],
     ]
 
     /** 19px inline glyphs for the bottom tabs, drawn on currentColor. */
@@ -56,10 +58,19 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function MemoryIcon() {
+    function MeIcon() {
       return svg(
-        h('path', { d: 'M12 3.5 13.7 8 18 9.7 13.7 11.4 12 15.9 10.3 11.4 6 9.7 10.3 8z' }),
-        h('path', { d: 'm18.4 15.4.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z' }),
+        h('circle', { cx: 12, cy: 8.5, r: 3.6 }),
+        h('path', { d: 'M5.5 20c.8-3.4 3.3-5.2 6.5-5.2s5.7 1.8 6.5 5.2' }),
+      )
+    }
+
+    function KnowledgeIcon() {
+      return svg(
+        h('path', { d: 'M6 4h12v16H6z' }),
+        h('path', { d: 'M9.5 4v16' }),
+        h('path', { d: 'M12.5 8.5h3' }),
+        h('path', { d: 'M12.5 12.5h3' }),
       )
     }
 
@@ -71,13 +82,14 @@ window.__ModuleLoader__.load({
       zh: {
         'type.label': '个人中心',
         'guide.title': '个人中心',
-        'guide.description': '个人档案中心：首页概览，事项（待办/日历/甘特/报告），记忆（知识库/对话/关于我），一键交给 Agent 执行并自动回写',
+        'guide.description': '个人档案中心：首页概览，待办（列表/日历/甘特/报告），知识库（自己管理的文档知识），我的（提炼出的回忆/关于我），一键交给 Agent 执行并自动回写',
         'panel.title': '个人中心',
         'badge': '{count} 未完成',
         'badge.title': '未完成 {active} · 进行中 {inProgress} · 已完成 {done} · 逾期 {overdue}',
         'tab.home': '首页',
-        'tab.tasks': '事项',
-        'tab.memory': '记忆',
+        'tab.tasks': '待办',
+        'tab.memory': '我的',
+        'tab.knowledge': '知识库',
         'tasks.list': '列表',
         'tasks.calendar': '日历',
         'tasks.gantt': '甘特图',
@@ -88,7 +100,7 @@ window.__ModuleLoader__.load({
         'stat.overdue': '逾期',
         'overview.today': '今天',
         'overview.todayHint': '{due} 项到期 · {late} 项逾期',
-        'overview.todayIdle': '今天没有到期事项',
+        'overview.todayIdle': '今天没有到期待办',
         'overview.progress': '完成率',
         'overview.progressHint': '{done} / {total} 项',
         'overview.trend': '近 7 天完成',
@@ -102,10 +114,10 @@ window.__ModuleLoader__.load({
         'overview.categoriesEmpty': '还没有分类',
         'overview.empty': '还没有待办。在对话里说「提醒我…」就会创建',
         'home.done': '最近完成',
-        'home.doneEmpty': '还没有完成的事项。勾掉一个，这里会留下最近的成果',
+        'home.doneEmpty': '还没有完成的待办。勾掉一个，这里会留下最近的成果',
         'home.doneMeta': '完成于 {date}',
         'home.memory': '最近回忆',
-        'home.memoryEmpty': '还没有回忆条目。记忆提炼与手写条目都会出现在这里',
+        'home.memoryEmpty': '还没有提炼出的回忆。打开「我的」后会自动整理最近的对话',
         'home.viewAll': '查看全部回忆',
         'list.search': '搜索标题 / 项目 / 备注',
         'list.status.active': '未完成',
@@ -192,11 +204,9 @@ window.__ModuleLoader__.load({
         'notice.sendFailed': '当前会话输入框暂不可用',
         'notice.failed': '操作失败：{error}',
         'confirm.delete': '删除这条待办？',
-        'knowledge.entries': '知识库',
         'knowledge.recall': '回忆',
         'knowledge.auto': '自动提炼',
-        'knowledge.sourceOpen': '查看来源对话',
-        'knowledge.recallEmpty': '还没有整理出记忆。点上方「立即整理」，或让 Agent 用 hub_memory_distill 提炼最近的对话',
+        'knowledge.recallEmpty': '还没有提炼出的回忆。打开后会自动整理最近的对话',
         'memory.loading': '正在读取整理进度…',
         'memory.unavailable': '模型服务不可用，无法自动整理',
         'memory.pending': '待提炼 {count} 个对话',
@@ -210,11 +220,17 @@ window.__ModuleLoader__.load({
         'persona.generated': '整理于 {time}',
         'persona.rerun': '重新整理',
         'persona.autoFailed': '自动整理失败，稍后会自动重试',
-        'knowledge.sessions': '对话',
         'knowledge.persona': '关于我',
-        'knowledge.search': '搜索标题 / 正文 / 标签',
-        'knowledge.add': '新建',
-        'knowledge.empty': '知识库还是空的。在这里新建，或让 Agent 把会话摘要存进来',
+        'knowledge.search': '搜索文档标题 / 正文 / 标签',
+        'knowledge.searchRecall': '搜索回忆标题 / 正文 / 标签',
+        'knowledge.add': '新建文档',
+        'knowledge.import': '导入',
+        'knowledge.back': '返回',
+        'knowledge.copy': '复制',
+        'knowledge.copied': '已复制',
+        'knowledge.export': '导出 .md',
+        'knowledge.chars': '{count} 字',
+        'knowledge.empty': '知识库还是空的。新建或导入一篇 Markdown / TXT 文档，或让 Agent 把资料存进来',
         'knowledge.loading': '正在读取知识库…',
         'knowledge.allTags': '全部',
         'knowledge.formTitle': '标题',
@@ -225,12 +241,11 @@ window.__ModuleLoader__.load({
         'knowledge.edit': '编辑',
         'knowledge.delete': '删除',
         'knowledge.inject': '填入会话',
-        'knowledge.source': '来源',
         'knowledge.updated': '更新于 {date}',
-        'knowledge.snippetEmpty': '（没有正文预览）',
-        'knowledge.fromSession': '会话摘要',
         'confirm.knowledgeDelete': '删除这条知识？',
         'notice.kbSaved': '已保存到知识库',
+        'notice.kbImported': '已导入 {count} 篇文档',
+        'notice.kbImportPartial': '导入 {imported} 篇，{failed} 篇失败',
         'notice.kbDeleted': '已删除知识',
         'persona.hint': '这段自我介绍保存在 vault 的 persona.md，Agent 会读取它来了解你。',
         'persona.placeholder': '我是谁、我在做什么、我的偏好和当前目标…',
@@ -238,19 +253,6 @@ window.__ModuleLoader__.load({
         'persona.save': '保存关于我',
         'persona.agent': '让 Agent 帮我整理',
         'notice.personaSaved': '已保存关于我',
-        'sessions.search': '搜索所有对话',
-        'sessions.empty': '还没有可读取的对话',
-        'sessions.unavailable': '当前宿主未提供会话检索服务',
-        'sessions.loading': '正在读取对话…',
-        'sessions.untitled': '未命名会话',
-        'sessions.role.user': '用户',
-        'sessions.role.assistant': '助手',
-        'sessions.digest': '存为知识',
-        'sessions.agent': '让 Agent 总结',
-        'sessions.inject': '填入会话',
-        'sessions.excerpt': '摘要摘录',
-        'sessions.truncated': '内容较长，仅保留开头与近期消息',
-        'notice.digestSaved': '已存为知识',
         'report.week': '周报',
         'report.month': '月报',
         'report.year': '年报',
@@ -279,9 +281,6 @@ window.__ModuleLoader__.load({
         'action.back': '返回',
         'prompt.kbEntryTitle': '【知识】{title}',
         'prompt.kbEntryInstruction': '这是个人知识库中的资料，请参考它继续当前任务。',
-        'prompt.sessionTitle': '【会话总结】{title}',
-        'prompt.sessionInstruction': '请总结这段历史对话：目标、关键结论、产出的文件或代码、遗留问题。总结完成后调用 hub_kb_add 保存，title 使用「会话摘要：{title}」，tags 包含「会话摘要」，source 使用 {source}。',
-        'prompt.sessionBody': '会话摘录：\n{transcript}',
         'prompt.reportTitle': '【周期总结】{label}',
         'prompt.reportInstruction': '以下是个人中心根据待办自动生成的周期总结。请整理成面向用户的总结：先给结论与关键进展，再列未完成与风险，最后给建议。不要修改统计数字。',
         'prompt.personaTitle': '【整理关于我】',
@@ -290,13 +289,14 @@ window.__ModuleLoader__.load({
       en: {
         'type.label': 'Personal hub',
         'guide.title': 'Personal hub',
-        'guide.description': 'A personal archive: a home dashboard, things (todos, calendar, gantt, reports), and memory (knowledge, conversations, about me), with one-click hand-off to the agent',
+        'guide.description': 'A personal archive: a home dashboard, todos (list, calendar, gantt, reports), a knowledge base of documents you manage, and me (distilled recall and about me), with one-click hand-off to the agent',
         'panel.title': 'Personal hub',
         'badge': '{count} open',
         'badge.title': 'Open {active} · In progress {inProgress} · Done {done} · Overdue {overdue}',
         'tab.home': 'Home',
-        'tab.tasks': 'Things',
-        'tab.memory': 'Memory',
+        'tab.tasks': 'Todos',
+        'tab.memory': 'Me',
+        'tab.knowledge': 'Knowledge',
         'tasks.list': 'List',
         'tasks.calendar': 'Calendar',
         'tasks.gantt': 'Gantt',
@@ -324,7 +324,7 @@ window.__ModuleLoader__.load({
         'home.doneEmpty': 'No completed items yet. Check one off and recent wins will show up here',
         'home.doneMeta': 'Done {date}',
         'home.memory': 'Recent memories',
-        'home.memoryEmpty': 'No memories yet. Distilled and hand-written notes will show up here',
+        'home.memoryEmpty': 'No distilled memories yet. Opening Me auto-organizes recent conversations',
         'home.viewAll': 'View all memories',
         'list.search': 'Search title / project / notes',
         'list.status.active': 'Open',
@@ -411,11 +411,9 @@ window.__ModuleLoader__.load({
         'notice.sendFailed': 'The current conversation input is unavailable',
         'notice.failed': 'Action failed: {error}',
         'confirm.delete': 'Delete this todo?',
-        'knowledge.entries': 'Knowledge',
         'knowledge.recall': 'Recall',
         'knowledge.auto': 'Auto',
-        'knowledge.sourceOpen': 'Open source chat',
-        'knowledge.recallEmpty': 'No memories distilled yet. Use “Distill now” above, or let the agent run hub_memory_distill over recent conversations',
+        'knowledge.recallEmpty': 'No distilled memories yet. Opening this tab auto-organizes recent conversations',
         'memory.loading': 'Reading distillation progress…',
         'memory.unavailable': 'The model service is unavailable; auto-distill is off',
         'memory.pending': '{count} conversation(s) pending',
@@ -429,11 +427,17 @@ window.__ModuleLoader__.load({
         'persona.generated': 'Organized {time}',
         'persona.rerun': 'Reorganize',
         'persona.autoFailed': 'Auto-organize failed; it will retry later',
-        'knowledge.sessions': 'Conversations',
         'knowledge.persona': 'About me',
-        'knowledge.search': 'Search title / body / tags',
-        'knowledge.add': 'New',
-        'knowledge.empty': 'The knowledge base is empty. Add a note here, or let the agent save a conversation digest',
+        'knowledge.search': 'Search document title / body / tags',
+        'knowledge.searchRecall': 'Search recall title / body / tags',
+        'knowledge.add': 'New document',
+        'knowledge.import': 'Import',
+        'knowledge.back': 'Back',
+        'knowledge.copy': 'Copy',
+        'knowledge.copied': 'Copied',
+        'knowledge.export': 'Export .md',
+        'knowledge.chars': '{count} chars',
+        'knowledge.empty': 'The knowledge base is empty. Write or import a Markdown/TXT document, or ask the agent to save references into it',
         'knowledge.loading': 'Loading the knowledge base…',
         'knowledge.allTags': 'All',
         'knowledge.formTitle': 'Title',
@@ -444,12 +448,11 @@ window.__ModuleLoader__.load({
         'knowledge.edit': 'Edit',
         'knowledge.delete': 'Delete',
         'knowledge.inject': 'Fill into chat',
-        'knowledge.source': 'Source',
         'knowledge.updated': 'Updated {date}',
-        'knowledge.snippetEmpty': '(No body preview)',
-        'knowledge.fromSession': 'Session digest',
         'confirm.knowledgeDelete': 'Delete this knowledge entry?',
         'notice.kbSaved': 'Saved to the knowledge base',
+        'notice.kbImported': 'Imported {count} documents',
+        'notice.kbImportPartial': 'Imported {imported}, {failed} failed',
         'notice.kbDeleted': 'Knowledge deleted',
         'persona.hint': 'This self-introduction lives in persona.md inside the vault; the agent reads it to understand you.',
         'persona.placeholder': 'Who I am, what I work on, my preferences and current goals…',
@@ -457,19 +460,6 @@ window.__ModuleLoader__.load({
         'persona.save': 'Save about me',
         'persona.agent': 'Ask the agent to organize it',
         'notice.personaSaved': 'About me saved',
-        'sessions.search': 'Search all conversations',
-        'sessions.empty': 'No conversations are readable yet',
-        'sessions.unavailable': 'This host does not expose session search',
-        'sessions.loading': 'Loading conversations…',
-        'sessions.untitled': 'Untitled session',
-        'sessions.role.user': 'User',
-        'sessions.role.assistant': 'Assistant',
-        'sessions.digest': 'Save as knowledge',
-        'sessions.agent': 'Ask the agent to summarize',
-        'sessions.inject': 'Fill into chat',
-        'sessions.excerpt': 'Quick excerpt',
-        'sessions.truncated': 'Long conversation: only the opening and recent messages are kept',
-        'notice.digestSaved': 'Saved as knowledge',
         'report.week': 'Week',
         'report.month': 'Month',
         'report.year': 'Year',
@@ -498,9 +488,6 @@ window.__ModuleLoader__.load({
         'action.back': 'Back',
         'prompt.kbEntryTitle': '[Knowledge] {title}',
         'prompt.kbEntryInstruction': 'This is reference material from the personal knowledge base. Use it for the current task.',
-        'prompt.sessionTitle': '[Session summary] {title}',
-        'prompt.sessionInstruction': 'Summarize this prior conversation: goal, key conclusions, files or code produced, and open questions. When done, call hub_kb_add to save it with title "会话摘要：{title}", tags including 会话摘要, and source {source}.',
-        'prompt.sessionBody': 'Transcript excerpt:\n{transcript}',
         'prompt.reportTitle': '[Period report] {label}',
         'prompt.reportInstruction': 'The personal hub generated this deterministic period report from the todos. Turn it into a readable summary: conclusions and progress first, then open items and risks, then suggestions. Do not change the numbers.',
         'prompt.personaTitle': '[Organize about me]',
@@ -680,6 +667,29 @@ window.__ModuleLoader__.load({
 .tsw-kb-body { max-height: 260px; padding: 0 10px 8px; overflow: auto; font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
 .tsw-kb-actions { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 9px; }
 .tsw-kb-tag[data-kind="auto"] { color: var(--dsw-alias-state-business-primary); background: var(--dsw-alias-state-business-tertiary); }
+.tsw-doc-card { cursor: pointer; }
+.tsw-doc-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; }
+.tsw-doc-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.tsw-doc-title { flex: none; font-size: 15px; font-weight: 600; word-break: break-word; }
+.tsw-doc-meta { flex: none; }
+.tsw-doc-body { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; line-height: 1.7; color: var(--dsw-alias-label-primary); word-break: break-word; }
+.tsw-doc-body a { color: var(--dsw-alias-state-business-primary); text-decoration: none; }
+.tsw-doc-body a:hover { text-decoration: underline; }
+.tsw-md-head { font-weight: 600; }
+.tsw-md-head[data-level="1"] { font-size: 15px; }
+.tsw-md-head[data-level="2"] { font-size: 14px; }
+.tsw-md-head[data-level="3"], .tsw-md-head[data-level="4"] { font-size: 13px; }
+.tsw-md-p { margin: 0; color: var(--dsw-alias-label-secondary); }
+.tsw-md-list { display: flex; flex-direction: column; gap: 3px; margin: 0; padding-left: 18px; color: var(--dsw-alias-label-secondary); }
+.tsw-md-quote { margin: 0; padding: 2px 0 2px 10px; color: var(--dsw-alias-label-secondary); border-left: 2px solid var(--dsw-alias-border-l3); }
+.tsw-md-pre { margin: 0; padding: 8px 10px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 1.6; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 8%, transparent); border-radius: 8px; }
+.tsw-md-code { padding: 0 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent); border-radius: 4px; }
+.tsw-md-hr { width: 100%; margin: 2px 0; border: none; border-top: 0.5px solid var(--dsw-alias-border-l3); }
+.tsw-md-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.tsw-md-table th, .tsw-md-table td { padding: 4px 8px; text-align: left; vertical-align: top; border: 0.5px solid var(--dsw-alias-border-l3); color: var(--dsw-alias-label-secondary); word-break: break-word; }
+.tsw-md-table th { font-weight: 600; color: var(--dsw-alias-label-primary); background: color-mix(in srgb, var(--dsw-alias-label-secondary) 6%, transparent); }
+.tsw-md-check { margin-right: 4px; color: var(--dsw-alias-label-tertiary); }
+.tsw-import { display: inline-flex; align-items: center; }
 .tsw-memory-strip { display: flex; flex: none; gap: 8px; align-items: flex-start; justify-content: space-between; padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 11px; }
 .tsw-memory-lines { display: flex; flex-direction: column; min-width: 0; }
 .tsw-memory-strip .tsw-note { padding: 0; }
@@ -691,16 +701,6 @@ window.__ModuleLoader__.load({
 .tsw-input, .tsw-textarea { box-sizing: border-box; width: 100%; padding: 5px 9px; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 8px; outline: none; }
 .tsw-input:focus, .tsw-textarea:focus { border-color: var(--dsw-alias-state-business-primary); }
 .tsw-textarea { min-height: 104px; resize: vertical; font-family: inherit; line-height: 1.55; }
-.tsw-session { display: flex; flex: none; flex-direction: column; gap: 3px; width: 100%; padding: 9px 10px; color: inherit; font: inherit; text-align: left; cursor: pointer; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 11px; }
-.tsw-session:hover { border-color: var(--dsw-alias-border-l4); }
-.tsw-session-title { font-size: 13px; font-weight: 500; word-break: break-word; }
-.tsw-session-meta { font-size: 10.5px; color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; }
-.tsw-session-snippet { display: -webkit-box; overflow: hidden; font-size: 11.5px; line-height: 1.5; color: var(--dsw-alias-label-secondary); word-break: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.tsw-msg { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; background: color-mix(in srgb, var(--dsw-alias-label-secondary) 6%, transparent); border-radius: 9px; }
-.tsw-msg[data-role="assistant"] { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 7%, transparent); }
-.tsw-msg-role { font-size: 9.5px; color: var(--dsw-alias-label-tertiary); }
-.tsw-msg-text { font-size: 12px; white-space: pre-wrap; word-break: break-word; }
-.tsw-digest { padding: 8px 10px; font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, transparent); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 10px; }
 .tsw-report-scope { max-width: 150px; }
 .tsw-report-group { display: flex; flex: none; flex-direction: column; gap: 2px; }
 .tsw-report-row { display: flex; gap: 6px; align-items: baseline; padding: 3px 6px; font-size: 12px; border-radius: 6px; }
@@ -859,7 +859,7 @@ window.__ModuleLoader__.load({
       const [ganttWeeks, setGanttWeeks] = React.useState(4)
       const [expandedId, setExpandedId] = React.useState(null)
       const [collapsedGroups, setCollapsedGroups] = React.useState(() => new Set())
-      // Knowledge, conversations, and reports: mounted on demand, one state each.
+      // Knowledge entries, the inline editor, and reports: mounted on demand, one state each.
       const [knowledgeMode, setKnowledgeMode] = React.useState('recall')
       const [knowledgeItems, setKnowledgeItems] = React.useState([])
       const [knowledgeTags, setKnowledgeTags] = React.useState([])
@@ -869,11 +869,6 @@ window.__ModuleLoader__.load({
       const [knowledgeOpenId, setKnowledgeOpenId] = React.useState(null)
       const [knowledgeForm, setKnowledgeForm] = React.useState(null)
       const [knowledgeDraft, setKnowledgeDraft] = React.useState({ title: '', tags: '', body: '' })
-      const [sessionItems, setSessionItems] = React.useState([])
-      const [sessionQuery, setSessionQuery] = React.useState('')
-      const [sessionAvailable, setSessionAvailable] = React.useState(true)
-      const [sessionPhase, setSessionPhase] = React.useState('idle')
-      const [sessionDetail, setSessionDetail] = React.useState(null)
       const [reportRange, setReportRange] = React.useState('week')
       const [reportOffset, setReportOffset] = React.useState(0)
       const [reportScope, setReportScope] = React.useState('')
@@ -969,10 +964,11 @@ window.__ModuleLoader__.load({
         }
       }, [reloadKey, showNotice, t])
 
-      /** Knowledge entries load on the memory tab's knowledge mode, and peek on home. */
+      /** Knowledge entries load on the knowledge tab, the memory recall view, and the home peek. */
       React.useEffect(() => {
         const onHome = view === 'home'
-        if (!onHome && (view !== 'memory' || knowledgeMode !== 'recall')) return undefined
+        const onKnowledge = view === 'knowledge'
+        if (!onHome && !onKnowledge && (view !== 'memory' || knowledgeMode !== 'recall')) return undefined
         let cancelled = false
         setKnowledgePhase((current) => (current === 'ready' ? current : 'loading'))
         const timer = setTimeout(() => {
@@ -980,6 +976,8 @@ window.__ModuleLoader__.load({
           const trimmed = onHome ? '' : knowledgeQuery.trim()
           if (trimmed !== '') params.set('q', trimmed)
           if (!onHome && knowledgeTag !== null) params.set('tag', knowledgeTag)
+          // The knowledge tab manages hand-written documents; recall reads distilled notes.
+          params.set('status', view === 'knowledge' ? 'user' : 'auto')
           const suffix = params.toString()
           request(`/knowledge${suffix === '' ? '' : `?${suffix}`}`).then((data) => {
             if (cancelled) return
@@ -1056,61 +1054,6 @@ window.__ModuleLoader__.load({
           if (timer !== null) clearTimeout(timer)
         }
       }, [view, memoryTick])
-
-      /** Prior conversations come from the host session-query service when mounted. */
-      React.useEffect(() => {
-        if (view !== 'memory' || knowledgeMode !== 'sessions') return undefined
-        let cancelled = false
-        setSessionPhase((current) => (current === 'ready' ? current : 'loading'))
-        const timer = setTimeout(() => {
-          const trimmed = sessionQuery.trim()
-          const path = trimmed === ''
-            ? '/sessions?limit=15'
-            : `/sessions?query=${encodeURIComponent(trimmed)}&limit=10`
-          request(path).then((data) => {
-            if (cancelled) return
-            setSessionAvailable(data?.available !== false)
-            setSessionItems(Array.isArray(data?.items) ? data.items : [])
-            setSessionPhase('ready')
-          }).catch((error) => {
-            if (cancelled) return
-            if (error?.code === 'offline') {
-              setPhase('offline')
-              return
-            }
-            setSessionPhase('ready')
-            setSessionAvailable(false)
-          })
-        }, 200)
-        return () => {
-          cancelled = true
-          clearTimeout(timer)
-        }
-      }, [view, knowledgeMode, sessionQuery, reloadKey])
-
-      /** One conversation transcript, fetched when a session card is opened. */
-      React.useEffect(() => {
-        if (view !== 'memory' || knowledgeMode !== 'sessions' || knowledgeOpenId === null) return undefined
-        let cancelled = false
-        setSessionDetail(null)
-        request(`/sessions/${encodeURIComponent(knowledgeOpenId)}`).then((data) => {
-          if (!cancelled) setSessionDetail(data ?? null)
-        }).catch((error) => {
-          if (cancelled) return
-          if (error?.code === 'offline') {
-            setPhase('offline')
-            return
-          }
-          if (error?.status === 503) {
-            setSessionAvailable(false)
-            return
-          }
-          showNotice('error', t('notice.failed', { error: error?.message ?? String(error) }))
-        })
-        return () => {
-          cancelled = true
-        }
-      }, [view, knowledgeMode, knowledgeOpenId, showNotice, t])
 
       /** The report preview and the saved-report list follow the period controls. */
       React.useEffect(() => {
@@ -1272,6 +1215,7 @@ window.__ModuleLoader__.load({
 
       /** Open the inline form for a new entry (`null`) or an existing one. */
       const openKnowledgeForm = (entry) => {
+        setKnowledgeOpenId(null)
         if (entry === null || entry === undefined) {
           setKnowledgeForm('new')
           setKnowledgeDraft({ title: '', tags: '', body: '' })
@@ -1321,33 +1265,23 @@ window.__ModuleLoader__.load({
         ].join('\n'))
       }
 
-      /** Fill one conversation into the composer; `summarize` adds the digest instructions. */
-      const injectSession = (detail, summarize) => {
-        const title = detail.title ?? t('sessions.untitled')
-        const lines = [
-          t('prompt.sessionTitle', { title }),
-          '',
-          t('prompt.sessionBody', { transcript: detail.transcript }),
-        ]
-        if (summarize) lines.push('', t('prompt.sessionInstruction', { title, source: `session:${detail.id}` }))
-        fillDraft(lines.join('\n'))
+      /** Copy one document's Markdown body to the clipboard. */
+      const copyKnowledge = (entry) => {
+        void navigator.clipboard.writeText(entry.body).then(
+          () => showNotice('ok', t('knowledge.copied')),
+          (error) => showNotice('error', t('notice.failed', { error: error?.message ?? String(error) })),
+        )
       }
 
-      /** Save a quick local digest of one conversation as searchable knowledge. */
-      const digestSession = (detail) => {
-        const title = detail.title ?? t('sessions.untitled')
-        void mutate(
-          () => request('/knowledge', {
-            method: 'POST',
-            body: JSON.stringify({
-              title: `${t('knowledge.fromSession')}：${title}`,
-              body: `${t('sessions.excerpt')}：\n${detail.excerpt}`,
-              tags: [t('knowledge.fromSession')],
-              source: `session:${detail.id}`,
-            }),
-          }),
-          t('notice.digestSaved'),
-        )
+      /** Download one document as a .md file; the body never leaves the browser. */
+      const exportKnowledge = (entry) => {
+        const safeName = entry.title.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'document'
+        const url = URL.createObjectURL(new Blob([entry.body], { type: 'text/markdown;charset=utf-8' }))
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = `${safeName}.md`
+        anchor.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
       }
 
       /** Persist the about-me doc; agents read the same file through hub_persona_read. */
@@ -1718,7 +1652,7 @@ window.__ModuleLoader__.load({
         setExpandedId(null)
       }
 
-      /** Jump into one memory mode (knowledge entries, conversations, about me). */
+      /** Jump into one memory mode (distilled recall or about me). */
       const goMemory = (mode) => {
         setView('memory')
         setKnowledgeMode(mode)
@@ -1963,7 +1897,7 @@ window.__ModuleLoader__.load({
         const recentDone = [...doneItems]
           .sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt))
           .slice(0, 3)
-        const memoryPeek = knowledgeItems.slice(0, 3)
+        const memoryPeek = knowledgeItems.filter(entry => entry.status === 'auto').slice(0, 3)
         return h('div', { className: 'tsw-body' },
           ...renderHomeTop(),
           h('div', { className: 'tsw-section' },
@@ -1981,7 +1915,7 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'tsw-row-meta' }, t('home.doneMeta', { date: (item.completedAt ?? item.updatedAt).slice(0, 10) })))),
           ),
           h('div', { className: 'tsw-section' },
-            sectionHead(t('home.memory'), knowledgeItems.length),
+            sectionHead(t('home.memory'), memoryPeek.length),
             memoryPeek.length === 0
               ? h('div', { className: 'tsw-note' }, t('home.memoryEmpty'))
               : memoryPeek.map(entry => h('button', {
@@ -2254,99 +2188,92 @@ window.__ModuleLoader__.load({
           ),
       )
 
-      /* ---------------------------- memory and conversations ---------------------------- */
+      /* ---------------------- memory recall, about me, and the knowledge base ---------------------- */
+
+      /** One knowledge entry card, shared by the recall list and the knowledge tab. */
+      const knowledgeCard = (entry) => {
+        const open = knowledgeOpenId === entry.id
+        const updated = typeof entry.updatedAt === 'string' ? entry.updatedAt.slice(0, 10) : ''
+        const auto = entry.status === 'auto'
+        return h('div', { key: entry.id, className: 'tsw-kb-card', 'data-open': String(open), 'data-kind': auto ? 'auto' : 'manual' },
+          h('div', {
+            className: 'tsw-kb-head',
+            role: 'button',
+            tabIndex: 0,
+            onClick: () => setKnowledgeOpenId(open ? null : entry.id),
+            onKeyDown: (event) => {
+              if (event.key === 'Enter') setKnowledgeOpenId(open ? null : entry.id)
+            },
+          },
+            h('div', { className: 'tsw-kb-title' }, entry.title),
+            h('div', { className: 'tsw-kb-meta' },
+              auto ? h('span', { key: 'kind', className: 'tsw-kb-tag', 'data-kind': 'auto' }, t('knowledge.auto')) : null,
+              ...entry.tags.slice(0, 4).map(tag => h('span', { key: `tag-${tag}`, className: 'tsw-kb-tag' }, tag)),
+              updated === '' ? null : h('span', null, t('knowledge.updated', { date: updated })),
+            ),
+          ),
+          open ? h('div', { className: 'tsw-kb-body' }, entry.body) : null,
+          open ? h('div', { className: 'tsw-kb-actions' },
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => openKnowledgeForm(entry) }, t('knowledge.edit')),
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => injectKnowledge(entry) }, t('knowledge.inject')),
+            h('button', { type: 'button', className: 'tsw-ghost tsw-danger', onClick: () => removeKnowledge(entry) }, t('knowledge.delete')),
+          ) : null,
+        )
+      }
+
+      const knowledgeFormView = knowledgeForm === null ? null : h('div', { className: 'tsw-form' },
+        h('label', { className: 'tsw-field' },
+          h('span', { className: 'tsw-field-label' }, t('knowledge.formTitle')),
+          h('input', {
+            className: 'tsw-input',
+            type: 'text',
+            value: knowledgeDraft.title,
+            onChange: (event) => setKnowledgeDraft((current) => ({ ...current, title: event.target.value })),
+          }),
+        ),
+        h('label', { className: 'tsw-field' },
+          h('span', { className: 'tsw-field-label' }, t('knowledge.formTags')),
+          h('input', {
+            className: 'tsw-input',
+            type: 'text',
+            value: knowledgeDraft.tags,
+            onChange: (event) => setKnowledgeDraft((current) => ({ ...current, tags: event.target.value })),
+          }),
+        ),
+        h('label', { className: 'tsw-field' },
+          h('span', { className: 'tsw-field-label' }, t('knowledge.formBody')),
+          h('textarea', {
+            className: 'tsw-textarea',
+            value: knowledgeDraft.body,
+            onChange: (event) => setKnowledgeDraft((current) => ({ ...current, body: event.target.value })),
+          }),
+        ),
+        h('div', { className: 'tsw-inline-actions' },
+          h('button', { type: 'button', className: 'tsw-ghost', onClick: saveKnowledge }, t('knowledge.save')),
+          h('button', { type: 'button', className: 'tsw-ghost', onClick: () => setKnowledgeForm(null) }, t('knowledge.cancel')),
+        ),
+      )
+
+      const tagChips = knowledgeTags
+        .map((entry) => (typeof entry === 'string' ? entry : entry?.tag))
+        .filter((tag) => typeof tag === 'string' && tag !== '')
+      const tagRow = tagChips.length === 0 ? null : h('div', { className: 'tsw-chips' },
+        h('button', {
+          type: 'button',
+          className: 'tsw-tag',
+          'data-active': String(knowledgeTag === null),
+          onClick: () => setKnowledgeTag(null),
+        }, t('knowledge.allTags')),
+        ...tagChips.map(tag => h('button', {
+          key: tag,
+          type: 'button',
+          className: 'tsw-tag',
+          'data-active': String(knowledgeTag === tag),
+          onClick: () => setKnowledgeTag(knowledgeTag === tag ? null : tag),
+        }, tag)),
+      )
 
       const renderMemory = () => {
-        const knowledgeCard = (entry) => {
-          const open = knowledgeOpenId === entry.id
-          const updated = typeof entry.updatedAt === 'string' ? entry.updatedAt.slice(0, 10) : ''
-          const auto = entry.status === 'auto'
-          const sourceSessionId = typeof entry.sourceSessionId === 'string' && entry.sourceSessionId !== '' ? entry.sourceSessionId : null
-          return h('div', { key: entry.id, className: 'tsw-kb-card', 'data-open': String(open), 'data-kind': auto ? 'auto' : 'manual' },
-            h('div', {
-              className: 'tsw-kb-head',
-              role: 'button',
-              tabIndex: 0,
-              onClick: () => setKnowledgeOpenId(open ? null : entry.id),
-              onKeyDown: (event) => {
-                if (event.key === 'Enter') setKnowledgeOpenId(open ? null : entry.id)
-              },
-            },
-              h('div', { className: 'tsw-kb-title' }, entry.title),
-              h('div', { className: 'tsw-kb-meta' },
-                auto ? h('span', { key: 'kind', className: 'tsw-kb-tag', 'data-kind': 'auto' }, t('knowledge.auto')) : null,
-                ...entry.tags.slice(0, 4).map(tag => h('span', { key: `tag-${tag}`, className: 'tsw-kb-tag' }, tag)),
-                updated === '' ? null : h('span', null, t('knowledge.updated', { date: updated })),
-              ),
-            ),
-            open ? h('div', { className: 'tsw-kb-body' }, entry.body) : null,
-            open ? h('div', { className: 'tsw-kb-actions' },
-              sourceSessionId === null ? null : h('button', {
-                type: 'button',
-                className: 'tsw-ghost',
-                onClick: () => {
-                  setKnowledgeMode('sessions')
-                  setKnowledgeOpenId(sourceSessionId)
-                },
-              }, t('knowledge.sourceOpen')),
-              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => openKnowledgeForm(entry) }, t('knowledge.edit')),
-              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => injectKnowledge(entry) }, t('knowledge.inject')),
-              h('button', { type: 'button', className: 'tsw-ghost tsw-danger', onClick: () => removeKnowledge(entry) }, t('knowledge.delete')),
-            ) : null,
-          )
-        }
-
-        const knowledgeFormView = knowledgeForm === null ? null : h('div', { className: 'tsw-form' },
-          h('label', { className: 'tsw-field' },
-            h('span', { className: 'tsw-field-label' }, t('knowledge.formTitle')),
-            h('input', {
-              className: 'tsw-input',
-              type: 'text',
-              value: knowledgeDraft.title,
-              onChange: (event) => setKnowledgeDraft((current) => ({ ...current, title: event.target.value })),
-            }),
-          ),
-          h('label', { className: 'tsw-field' },
-            h('span', { className: 'tsw-field-label' }, t('knowledge.formTags')),
-            h('input', {
-              className: 'tsw-input',
-              type: 'text',
-              value: knowledgeDraft.tags,
-              onChange: (event) => setKnowledgeDraft((current) => ({ ...current, tags: event.target.value })),
-            }),
-          ),
-          h('label', { className: 'tsw-field' },
-            h('span', { className: 'tsw-field-label' }, t('knowledge.formBody')),
-            h('textarea', {
-              className: 'tsw-textarea',
-              value: knowledgeDraft.body,
-              onChange: (event) => setKnowledgeDraft((current) => ({ ...current, body: event.target.value })),
-            }),
-          ),
-          h('div', { className: 'tsw-inline-actions' },
-            h('button', { type: 'button', className: 'tsw-ghost', onClick: saveKnowledge }, t('knowledge.save')),
-            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => setKnowledgeForm(null) }, t('knowledge.cancel')),
-          ),
-        )
-
-        const tagChips = knowledgeTags
-          .map((entry) => (typeof entry === 'string' ? entry : entry?.tag))
-          .filter((tag) => typeof tag === 'string' && tag !== '')
-        const tagRow = tagChips.length === 0 ? null : h('div', { className: 'tsw-chips' },
-          h('button', {
-            type: 'button',
-            className: 'tsw-tag',
-            'data-active': String(knowledgeTag === null),
-            onClick: () => setKnowledgeTag(null),
-          }, t('knowledge.allTags')),
-          ...tagChips.map(tag => h('button', {
-            key: tag,
-            type: 'button',
-            className: 'tsw-tag',
-            'data-active': String(knowledgeTag === tag),
-            onClick: () => setKnowledgeTag(knowledgeTag === tag ? null : tag),
-          }, tag)),
-        )
 
         /** Distillation status strip: backlog, last pass, and the rerun trigger. */
         const memoryAvailable = memoryStatus !== null && memoryStatus.available !== false
@@ -2379,67 +2306,13 @@ window.__ModuleLoader__.load({
           }, memoryRunning ? t('memory.running') : t('memory.run')),
         )
 
-        const entriesBlock = knowledgePhase === 'ready'
-          ? knowledgeItems.length === 0
+        /* Recall lists distilled entries only; hand-written notes live in the knowledge tab. */
+        const recallEntries = knowledgeItems.filter(entry => entry.status === 'auto')
+        const recallBlock = knowledgePhase === 'ready'
+          ? recallEntries.length === 0
             ? emptyBox(t('knowledge.recallEmpty'))
-            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...knowledgeItems.map(knowledgeCard))
+            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...recallEntries.map(knowledgeCard))
           : emptyBox(t('knowledge.loading'))
-
-        const sessionRow = (item) => h('button', {
-          key: item.id,
-          type: 'button',
-          className: 'tsw-session',
-          onClick: () => setKnowledgeOpenId(item.id),
-        },
-          h('span', { className: 'tsw-session-title' }, item.title ?? t('sessions.untitled')),
-          h('span', { className: 'tsw-session-meta' }, [
-            typeof item.createdAt === 'string' ? item.createdAt.slice(0, 10) : '',
-            typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 10) : '',
-          ].filter(value => value !== '').join(' · ')),
-          typeof item.snippet === 'string' && item.snippet !== ''
-            ? h('span', { className: 'tsw-session-snippet' }, item.snippet)
-            : null,
-        )
-
-        const sessionListBlock = sessionPhase !== 'ready'
-          ? emptyBox(t('sessions.loading'))
-          : sessionAvailable === false
-            ? emptyBox(t('sessions.unavailable'))
-            : sessionItems.length === 0
-              ? emptyBox(t('sessions.empty'))
-              : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...sessionItems.map(sessionRow))
-
-        const sessionDetailBlock = sessionDetail === null
-          ? emptyBox(t('sessions.loading'))
-          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
-            h('div', { className: 'tsw-kb-card' },
-              h('div', { className: 'tsw-kb-head' },
-                h('div', { className: 'tsw-kb-title' }, sessionDetail.title ?? t('sessions.untitled')),
-                h('div', { className: 'tsw-kb-meta' },
-                  typeof sessionDetail.createdAt === 'string' ? sessionDetail.createdAt.slice(0, 10) : ''),
-              ),
-            ),
-            h('div', { className: 'tsw-digest' }, `${t('sessions.excerpt')}\n${sessionDetail.excerpt}`),
-            sessionDetail.truncated ? h('div', { className: 'tsw-note' }, t('sessions.truncated')) : null,
-            ...sessionDetail.messages.slice(0, 40).map((message, index) => h('div', {
-              key: `${index}-${message.role}`,
-              className: 'tsw-msg',
-              'data-role': message.role,
-            },
-              h('span', { className: 'tsw-msg-role' }, t(`sessions.role.${message.role}`)),
-              h('span', { className: 'tsw-msg-text' }, message.text),
-            )),
-          )
-
-        const sessionBlock = knowledgeOpenId === null ? sessionListBlock : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
-          h('div', { className: 'tsw-inline-actions' },
-            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => setKnowledgeOpenId(null) }, t('action.back')),
-            sessionDetail === null ? null : h('button', { type: 'button', className: 'tsw-ghost', onClick: () => digestSession(sessionDetail) }, t('sessions.digest')),
-            sessionDetail === null ? null : h('button', { type: 'button', className: 'tsw-ghost', onClick: () => injectSession(sessionDetail, true) }, t('sessions.agent')),
-            sessionDetail === null ? null : h('button', { type: 'button', className: 'tsw-ghost', onClick: () => injectSession(sessionDetail, false) }, t('sessions.inject')),
-          ),
-          sessionDetailBlock,
-        )
 
         const personaBlock = h('div', { className: 'tsw-form' },
           h('div', { className: 'tsw-note' }, t('persona.hint')),
@@ -2480,27 +2353,16 @@ window.__ModuleLoader__.load({
               className: 'tsw-search',
               type: 'text',
               value: knowledgeQuery,
-              placeholder: t('knowledge.search'),
+              placeholder: t('knowledge.searchRecall'),
               onChange: (event) => setKnowledgeQuery(event.target.value),
             }),
-            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => openKnowledgeForm(null) }, t('knowledge.add')),
           )
-          : knowledgeMode === 'sessions'
-            ? h('div', { className: 'tsw-toolbar' },
-              h('input', {
-                className: 'tsw-search',
-                type: 'text',
-                value: sessionQuery,
-                placeholder: t('sessions.search'),
-                onChange: (event) => setSessionQuery(event.target.value),
-              }),
-            )
-            : null
+          : null
 
         return h('div', { className: 'tsw-body' },
           h('div', { className: 'tsw-toolbar' },
             h('div', { className: 'tsw-seg' },
-              [['recall', 'knowledge.recall'], ['sessions', 'knowledge.sessions'], ['persona', 'knowledge.persona']].map(([mode, key]) => h('button', {
+              [['recall', 'knowledge.recall'], ['persona', 'knowledge.persona']].map(([mode, key]) => h('button', {
                 key: mode,
                 type: 'button',
                 className: 'tsw-seg-btn',
@@ -2516,7 +2378,257 @@ window.__ModuleLoader__.load({
           knowledgeMode === 'recall' ? memoryStrip : null,
           knowledgeMode === 'recall' ? knowledgeFormView : null,
           knowledgeMode === 'recall' ? tagRow : null,
-          knowledgeMode === 'recall' ? entriesBlock : knowledgeMode === 'sessions' ? sessionBlock : personaBlock,
+          knowledgeMode === 'recall' ? recallBlock : personaBlock,
+        )
+      }
+
+      /* ------------------------- knowledge documents ------------------------- */
+
+      /** Strip the common Markdown markers so a card can show a plain summary. */
+      const stripMarkdown = (text) => String(text)
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+        .replace(/^\s{0,3}>\s?/gm, '')
+        .replace(/^\s{0,3}([-*+]|\d+[.)])\s+/gm, '')
+        .replace(/^\[[ xX]\]\s+/gm, '')
+        .replace(/^\s{0,3}\|?[\s:|-]+\|?\s*$/gm, ' ')
+        .replace(/\|/g, ' ')
+        .replace(/[*`]+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+
+      /** Inline spans: **bold**, *italic*, `code`, and http(s) links only. */
+      const inlineNodes = (text, prefix) => {
+        if (text === '') return []
+        const nodes = []
+        const pattern = /\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g
+        let last = 0
+        let match
+        while ((match = pattern.exec(text)) !== null) {
+          if (match.index > last) nodes.push(text.slice(last, match.index))
+          const key = `${prefix}-in-${nodes.length}`
+          if (match[1] !== undefined) nodes.push(h('strong', { key }, match[1]))
+          else if (match[2] !== undefined) nodes.push(h('em', { key }, match[2]))
+          else if (match[3] !== undefined) nodes.push(h('code', { key, className: 'tsw-md-code' }, match[3]))
+          else nodes.push(h('a', { key, href: match[5], target: '_blank', rel: 'noreferrer' }, match[4]))
+          last = match.index + match[0].length
+        }
+        if (last < text.length) nodes.push(text.slice(last))
+        return nodes
+      }
+
+      /** A tiny Markdown reader: headings, lists, quotes, fences, rules, paragraphs. */
+      const markdownBlocks = (source) => {
+        const lines = String(source).split(/\r?\n/)
+        const blocks = []
+        let index = 0
+        while (index < lines.length) {
+          const line = lines[index]
+          if (/^\s*$/.test(line)) {
+            index += 1
+            continue
+          }
+          const key = `md-${index}`
+          if (/^\s{0,3}```/.test(line)) {
+            const code = []
+            index += 1
+            while (index < lines.length && !/^\s{0,3}```/.test(lines[index])) {
+              code.push(lines[index])
+              index += 1
+            }
+            index += 1
+            blocks.push(h('pre', { key, className: 'tsw-md-pre' }, h('code', null, code.join('\n'))))
+            continue
+          }
+          const heading = /^\s{0,3}(#{1,4})\s+(.*)$/.exec(line)
+          if (heading !== null) {
+            blocks.push(h('div', { key, className: 'tsw-md-head', 'data-level': String(heading[1].length) }, ...inlineNodes(heading[2], key)))
+            index += 1
+            continue
+          }
+          if (/^\s{0,3}(([-*_]\s*){3,})$/.test(line)) {
+            blocks.push(h('hr', { key, className: 'tsw-md-hr' }))
+            index += 1
+            continue
+          }
+          if (/^\s{0,3}\|.*\|\s*$/.test(line) && index + 1 < lines.length && /^\s{0,3}\|[\s:|-]+\|\s*$/.test(lines[index + 1])) {
+            const splitRow = (row) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim())
+            const header = splitRow(line)
+            index += 2
+            const rows = []
+            while (index < lines.length && /^\s{0,3}\|.*\|\s*$/.test(lines[index])) {
+              rows.push(splitRow(lines[index]))
+              index += 1
+            }
+            blocks.push(h('table', { key, className: 'tsw-md-table' },
+              h('thead', null, h('tr', null, ...header.map((cell, cellIndex) => h('th', { key: `${key}-th-${cellIndex}` }, ...inlineNodes(cell, `${key}-th-${cellIndex}`))))),
+              rows.length === 0 ? null : h('tbody', null, ...rows.map((row, rowIndex) => h('tr', { key: `${key}-tr-${rowIndex}` },
+                ...row.map((cell, cellIndex) => h('td', { key: `${key}-td-${rowIndex}-${cellIndex}` }, ...inlineNodes(cell, `${key}-td-${rowIndex}-${cellIndex}`))))))))
+            continue
+          }
+          if (/^\s{0,3}>\s?/.test(line)) {
+            const quote = []
+            while (index < lines.length && /^\s{0,3}>\s?/.test(lines[index])) {
+              quote.push(lines[index].replace(/^\s{0,3}>\s?/, ''))
+              index += 1
+            }
+            blocks.push(h('blockquote', { key, className: 'tsw-md-quote' }, ...inlineNodes(quote.join(' '), key)))
+            continue
+          }
+          if (/^\s{0,3}[-*+]\s+/.test(line) || /^\s{0,3}\d+[.)]\s+/.test(line)) {
+            const ordered = /^\s{0,3}\d+[.)]\s+/.test(line)
+            const items = []
+            while (index < lines.length && (/^\s{0,3}[-*+]\s+/.test(lines[index]) || /^\s{0,3}\d+[.)]\s+/.test(lines[index]))) {
+              items.push(lines[index].replace(/^\s{0,3}([-*+]|\d+[.)])\s+/, ''))
+              index += 1
+            }
+            blocks.push(h(ordered ? 'ol' : 'ul', { key, className: 'tsw-md-list' },
+              ...items.map((item, itemIndex) => {
+                const task = /^\[([ xX])\]\s+(.*)$/.exec(item)
+                const inlineKey = `${key}-li-${itemIndex}`
+                return h('li', { key: inlineKey },
+                  task === null
+                    ? inlineNodes(item, inlineKey)
+                    : [h('span', { key: `${inlineKey}-check`, className: 'tsw-md-check' }, task[1] === ' ' ? '☐' : '☑'), ...inlineNodes(task[2], inlineKey)],
+                )
+              })))
+            continue
+          }
+          const paragraph = [line]
+          index += 1
+          while (index < lines.length && !/^\s*$/.test(lines[index])
+            && !/^\s{0,3}(#{1,4}\s|>|```|\||[-*+]\s|\d+[.)]\s)/.test(lines[index])) {
+            paragraph.push(lines[index])
+            index += 1
+          }
+          blocks.push(h('p', { key, className: 'tsw-md-p' }, ...inlineNodes(paragraph.join(' '), key)))
+        }
+        return blocks
+      }
+
+      /** A document card: title, two-line body summary, and one meta line. */
+      const docCard = (entry) => {
+        const updated = typeof entry.updatedAt === 'string' ? entry.updatedAt.slice(0, 10) : ''
+        const summary = stripMarkdown(entry.body)
+        return h('div', {
+          key: entry.id,
+          className: 'tsw-kb-card tsw-doc-card',
+          role: 'button',
+          tabIndex: 0,
+          onClick: () => setKnowledgeOpenId(entry.id),
+          onKeyDown: (event) => {
+            if (event.key === 'Enter') setKnowledgeOpenId(entry.id)
+          },
+        },
+          h('div', { className: 'tsw-kb-head' },
+            h('div', { className: 'tsw-kb-title' }, entry.title),
+            summary === '' ? null : h('div', { className: 'tsw-kb-snippet' }, summary.length > 120 ? `${summary.slice(0, 120)}…` : summary),
+            h('div', { className: 'tsw-kb-meta' },
+              ...entry.tags.slice(0, 4).map(tag => h('span', { key: `tag-${tag}`, className: 'tsw-kb-tag' }, tag)),
+              h('span', { key: 'chars' }, t('knowledge.chars', { count: entry.body.length })),
+              updated === '' ? null : h('span', { key: 'updated' }, t('knowledge.updated', { date: updated })),
+            ),
+          ),
+        )
+      }
+
+      /** The reader: one document in full, with its actions and a rendered body. */
+      const renderDocReader = (entry) => {
+        const updated = typeof entry.updatedAt === 'string' ? entry.updatedAt.slice(0, 10) : ''
+        return h('div', { className: 'tsw-body' },
+          h('div', { className: 'tsw-doc-head' },
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => setKnowledgeOpenId(null) }, `← ${t('knowledge.back')}`),
+            h('div', { className: 'tsw-doc-actions' },
+              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => openKnowledgeForm(entry) }, t('knowledge.edit')),
+              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => injectKnowledge(entry) }, t('knowledge.inject')),
+              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => copyKnowledge(entry) }, t('knowledge.copy')),
+              h('button', { type: 'button', className: 'tsw-ghost', onClick: () => exportKnowledge(entry) }, t('knowledge.export')),
+              h('button', { type: 'button', className: 'tsw-ghost tsw-danger', onClick: () => removeKnowledge(entry) }, t('knowledge.delete')),
+            ),
+          ),
+          h('div', { className: 'tsw-doc-title' }, entry.title),
+          h('div', { className: 'tsw-kb-meta tsw-doc-meta' },
+            ...entry.tags.map(tag => h('span', { key: `tag-${tag}`, className: 'tsw-kb-tag' }, tag)),
+            h('span', { key: 'chars' }, t('knowledge.chars', { count: entry.body.length })),
+            updated === '' ? null : h('span', { key: 'updated' }, t('knowledge.updated', { date: updated })),
+          ),
+          entry.body.trim() === ''
+            ? emptyBox(t('knowledge.empty'))
+            : h('div', { className: 'tsw-doc-body' }, ...markdownBlocks(entry.body)),
+        )
+      }
+
+      /** Import local text/Markdown files: one fills the form, several land straight on the shelf. */
+      const importDocument = (event) => {
+        const files = Array.from(event.target.files ?? [])
+        event.target.value = ''
+        if (files.length === 0) return
+        if (files.length === 1) {
+          const file = files[0]
+          void file.text().then((text) => {
+            openKnowledgeForm(null)
+            setKnowledgeDraft({ title: file.name.replace(/\.[^.]+$/, ''), tags: '', body: text })
+          }).catch((error) => showNotice('error', t('notice.failed', { error: error?.message ?? String(error) })))
+          return
+        }
+        void (async () => {
+          let imported = 0
+          let failed = 0
+          for (const file of files) {
+            try {
+              const text = await file.text()
+              await request('/knowledge', {
+                method: 'POST',
+                body: JSON.stringify({ title: file.name.replace(/\.[^.]+$/, ''), tags: [], body: text }),
+              })
+              imported += 1
+            } catch {
+              failed += 1
+            }
+          }
+          if (failed === 0) showNotice('ok', t('notice.kbImported', { count: imported }))
+          else showNotice('error', t('notice.kbImportPartial', { imported, failed }))
+          refresh()
+        })()
+      }
+
+      /** The knowledge tab: your document shelf — list, search, tags, reader, import. */
+      const renderKnowledge = () => {
+        /* Distilled notes live under 我的 > 回忆; the knowledge base holds documents only. */
+        const docs = knowledgeItems.filter(entry => entry.status !== 'auto')
+        const reading = knowledgeOpenId === null ? null : docs.find(entry => entry.id === knowledgeOpenId)
+        if (reading !== undefined && reading !== null) return renderDocReader(reading)
+        const listBlock = knowledgePhase === 'ready'
+          ? docs.length === 0
+            ? emptyBox(t('knowledge.empty'))
+            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, ...docs.map(docCard))
+          : emptyBox(t('knowledge.loading'))
+
+        return h('div', { className: 'tsw-body' },
+          h('div', { className: 'tsw-toolbar' },
+            h('input', {
+              className: 'tsw-search',
+              type: 'text',
+              value: knowledgeQuery,
+              placeholder: t('knowledge.search'),
+              onChange: (event) => setKnowledgeQuery(event.target.value),
+            }),
+            h('label', { className: 'tsw-ghost tsw-import' },
+              t('knowledge.import'),
+              h('input', {
+                type: 'file',
+                accept: '.md,.markdown,.txt,text/markdown,text/plain',
+                multiple: true,
+                style: { display: 'none' },
+                onChange: importDocument,
+              }),
+            ),
+            h('button', { type: 'button', className: 'tsw-ghost', onClick: () => openKnowledgeForm(null) }, t('knowledge.add')),
+          ),
+          knowledgeFormView,
+          tagRow,
+          listBlock,
         )
       }
 
@@ -2679,7 +2791,8 @@ window.__ModuleLoader__.load({
             h('button', { type: 'button', className: 'tsw-ghost', onClick: retry }, t('action.retry'))))
           : view === 'home' ? renderHome()
             : view === 'tasks' ? renderTasks()
-              : renderMemory()
+              : view === 'knowledge' ? renderKnowledge()
+                : renderMemory()
 
       return h('div', { className: 'tsw-root' },
         h('style', null, CSS),
@@ -2698,7 +2811,7 @@ window.__ModuleLoader__.load({
         notice !== null ? h('div', { className: 'tsw-notice', 'data-kind': notice.kind }, notice.text) : null,
         currentView,
         h('div', { className: 'tsw-footer' },
-          `${t('footer.label')} · ${view === 'memory'
+          `${t('footer.label')} · ${view === 'memory' || view === 'knowledge'
             ? (info?.knowledgePath ?? '~/dsh-vault/knowledge.json')
             : view === 'tasks' && taskMode === 'reports'
               ? (info?.reportsDir ?? '~/dsh-vault/reports')

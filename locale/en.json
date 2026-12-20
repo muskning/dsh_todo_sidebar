@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Personal hub (home · things · memory)",
-    "description": "Right-sidebar personal archive with three bottom tabs: Home (today's stats, recent wins, recent memories), Things (todos with categories and grouping, calendar, gantt, week/month/year reports), and Memory (cross-conversation distilled notes, conversation recall, and an auto-organized persona); thirteen agent tools read and write one vault. Opening Memory auto-distills pending conversations, and a stale persona is reorganized automatically.",
+    "title": "Personal hub (home · todos · knowledge · me)",
+    "description": "Right-sidebar personal archive with four bottom tabs: Home (today's stats, recent wins, recent memories), Todos (list with categories and grouping, calendar, gantt, week/month/year reports), Knowledge (the documents you write and manage: new/import/read/edit/search/tags), and Me (cross-conversation distilled recall and an auto-organized persona); thirteen agent tools read and write one vault. The knowledge base holds hand-written documents only; distilled notes live under Me. Opening Me auto-distills pending conversations, and a stale persona is reorganized automatically.",
     "detail": "docs/DETAIL.md"
   }
 }

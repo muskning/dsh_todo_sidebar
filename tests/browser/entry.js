@@ -95,10 +95,10 @@ createRoot(document.getElementById('root')).render(
 )
 push('boot', 'mounted')
 
-// Optional `?tab=memory|tasks` drives the same click the user performs.
+// Optional `?tab=memory|knowledge|tasks` drives the same click the user performs.
 const desiredTab = new URLSearchParams(location.search).get('tab')
 if (desiredTab !== null && desiredTab !== '') {
-  const label = { memory: '记忆', tasks: '事项', home: '首页' }[desiredTab] ?? desiredTab
+  const label = { memory: '我的', knowledge: '知识库', tasks: '待办', home: '首页' }[desiredTab] ?? desiredTab
   setTimeout(() => {
     const button = [...document.querySelectorAll('.tsw-tabs button')]
       .find(candidate => (candidate.textContent ?? '').includes(label))
@@ -111,10 +111,10 @@ if (desiredTab !== null && desiredTab !== '') {
   }, 800)
 }
 
-// Optional `?mode=recall|sessions|persona` clicks one memory segment afterwards.
+// Optional `?mode=recall|persona` clicks one memory segment afterwards.
 const desiredMode = new URLSearchParams(location.search).get('mode')
 if (desiredMode !== null && desiredMode !== '') {
-  const label = { recall: '回忆', sessions: '对话', persona: '关于我' }[desiredMode] ?? desiredMode
+  const label = { recall: '回忆', persona: '关于我' }[desiredMode] ?? desiredMode
   setTimeout(() => {
     const button = [...document.querySelectorAll('.tsw-seg-btn')]
       .find(candidate => (candidate.textContent ?? '').includes(label))

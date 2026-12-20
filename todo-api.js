@@ -228,12 +228,15 @@ export function createHubApi({ store, knowledge, sessions, memories, persona, po
         sendJson(res, 503, { ok: false, error: 'knowledge store is not configured' })
         return
       }
+      const statusParam = url.searchParams.get('status')
+      const status = statusParam === 'user' || statusParam === 'auto' ? statusParam : undefined
       const items = await kb.list({
         keyword: textParam(url.searchParams.get('q')),
         tag: textParam(url.searchParams.get('tag')),
+        status,
         limit: intParam(url.searchParams.get('limit'), 200),
       })
-      sendJson(res, 200, { ok: true, items, tags: await kb.tags(), counts: await kb.counts() })
+      sendJson(res, 200, { ok: true, items, tags: await kb.tags({ status }), counts: await kb.counts() })
       return
     }
 

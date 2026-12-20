@@ -28,13 +28,20 @@ for (const [view, groupBy, markers, calMode, extra] of VIEWS) {
       sessionId: 'test-session',
       t: undefined,
     }))
-    const missing = markers.filter(marker => !markup.includes(marker))
-    if (missing.length > 0 && process.env.DEBUG_RENDER) {
+    const required = markers.filter(marker => !marker.startsWith('!'))
+    const forbidden = markers.filter(marker => marker.startsWith('!')).map(marker => marker.slice(1))
+    const missing = required.filter(marker => !markup.includes(marker))
+    const leaked = forbidden.filter(marker => markup.includes(marker))
+    if (process.env.DEBUG_RENDER && (missing.length > 0 || leaked.length > 0)) {
       const body = markup.indexOf('class="tsw-body"')
       console.log(markup.slice(body < 0 ? 0 : body, (body < 0 ? 0 : body) + 1500))
     }
     const label = calMode === undefined ? view : `${view} (${calMode})`
-    check(missing.length === 0, `${label} renders${missing.length === 0 ? '' : ` (missing: ${missing.join(', ')})`}`)
+    const problems = [
+      missing.length === 0 ? null : `missing: ${missing.join(', ')}`,
+      leaked.length === 0 ? null : `should be absent: ${leaked.join(', ')}`,
+    ].filter(Boolean)
+    check(problems.length === 0, `${label} renders${problems.length === 0 ? '' : ` (${problems.join('; ')})`}`)
     check(markup.includes('tsw-root'), `${label} keeps the panel shell`)
     for (const cleanup of cleanups) cleanup()
   } catch (error) {

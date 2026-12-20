@@ -54,6 +54,53 @@ const suffix = query.toString()
 const url = `http://127.0.0.1:4174/${suffix === '' ? '' : `?${suffix}`}`
 await page.goto(url, { waitUntil: 'load' })
 await page.waitForTimeout(scenario === '' ? 3500 : 6500)
+/* `read` opens the first knowledge document; `write` opens the new-document form. */
+if (scenario === 'knowledge' && mode === 'read') {
+  await page.click('.tsw-doc-card')
+  await page.waitForTimeout(800)
+}
+if (scenario === 'knowledge' && mode === 'write') {
+  await page.click('text=新建文档')
+  await page.waitForTimeout(800)
+}
+/* `import` feeds a Markdown file into the hidden picker and expects the form to fill. */
+if (scenario === 'knowledge' && mode === 'import') {
+  await page.setInputFiles('input[type=file]', {
+    name: '导入测试.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('# 导入的文档\n\n- 第一条\n- 第二条'),
+  })
+  await page.waitForTimeout(800)
+}
+/* `bulk` picks two files at once and expects both to land on the shelf. */
+if (scenario === 'knowledge' && mode === 'bulk') {
+  await page.setInputFiles('input[type=file]', [
+    { name: '批量一.md', mimeType: 'text/markdown', buffer: Buffer.from('# 批量一\n\n第一篇') },
+    { name: '批量二.txt', mimeType: 'text/plain', buffer: Buffer.from('第二篇') },
+  ])
+  await page.waitForTimeout(1200)
+}
+/* `export` opens the first document and downloads it as Markdown. */
+if (scenario === 'knowledge' && mode === 'export') {
+  await page.click('.tsw-doc-card')
+  await page.waitForTimeout(500)
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.click('text=导出 .md'),
+  ])
+  const target = join(here, 'shots', 'exported.md')
+  await download.saveAs(target)
+  console.log(`download: ${download.suggestedFilename()} -> ${target}`)
+}
+/* `copy` opens the first document and checks the clipboard roundtrip. */
+if (scenario === 'knowledge' && mode === 'copy') {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:4174' })
+  await page.click('.tsw-doc-card')
+  await page.waitForTimeout(500)
+  await page.click('text=复制')
+  await page.waitForTimeout(500)
+  console.log(`clipboard: ${(await page.evaluate(() => navigator.clipboard.readText())).slice(0, 40)}`)
+}
 const shotName = [scenario, mode].filter(value => value !== '').join('-')
 const shot = join(here, 'shots', shotName === '' ? 'browser-repro.png' : `browser-repro-${shotName}.png`)
 await page.screenshot({ path: shot })

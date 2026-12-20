@@ -280,9 +280,12 @@ export class KnowledgeStore {
   }
 
   /** Load, filter, and sort a copy of the list. `keyword` matches title, body, tags, and source. */
-  async list({ keyword, tag, limit = 200 } = {}) {
+  async list({ keyword, tag, status, limit = 200 } = {}) {
     await this.ensureLoaded()
     let items = this.items
+    if (status === 'user' || status === 'auto') {
+      items = items.filter(item => item.status === status)
+    }
     if (typeof tag === 'string' && tag.trim().length > 0) {
       const needle = tag.trim().toLowerCase()
       items = items.filter(item => item.tags.some(value => value.toLowerCase() === needle))
@@ -298,11 +301,12 @@ export class KnowledgeStore {
       .map(item => ({ ...item, tags: [...item.tags] }))
   }
 
-  /** Every tag in use, with counts, most used first. */
-  async tags() {
+  /** Every tag in use, with counts, most used first. `status` narrows to documents or distilled notes. */
+  async tags({ status } = {}) {
     await this.ensureLoaded()
+    const source = status === 'user' || status === 'auto' ? this.items.filter(item => item.status === status) : this.items
     const counts = new Map()
-    for (const item of this.items) {
+    for (const item of source) {
       for (const tag of item.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
     }
     return [...counts.entries()]

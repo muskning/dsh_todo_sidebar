@@ -104,6 +104,14 @@ check('kb bm25 search', kbHit.length === 1 && kbHit[0].id === kbEntry.id && kbHi
 const kbUpdated = await knowledge.update('插件端口', { body: '更新后的正文：37891 起十个端口。', tags: ['插件', 'API'] })
 check('kb update by keyword', kbUpdated.tags.length === 2, JSON.stringify(kbUpdated))
 check('kb json snapshot', Array.isArray(JSON.parse(await fs.readFile(path.join(vault, 'knowledge.json'), 'utf8')).items))
+/* Documents (user) and distilled notes (auto) are two lists over one store. */
+const kbAuto = await knowledge.add({ title: '自动记忆条目', body: '从对话提炼的结论。', tags: ['记忆'], status: 'auto' })
+const kbUserList = await knowledge.list({ status: 'user' })
+check('kb status filter user', kbUserList.length === 1 && kbUserList.every(item => item.status === 'user'), JSON.stringify(kbUserList.map(item => item.id)))
+const kbAutoList = await knowledge.list({ status: 'auto' })
+check('kb status filter auto', kbAutoList.length === 1 && kbAutoList[0].id === kbAuto.id, JSON.stringify(kbAutoList.map(item => item.id)))
+const kbUserTags = await knowledge.tags({ status: 'user' })
+check('kb tag status filter', kbUserTags.length > 0 && kbUserTags.every(entry => entry.tag !== '记忆'), JSON.stringify(kbUserTags))
 const personaSaved = await knowledge.savePersona('# 关于我\n\n- 独立开发者，偏好中文。\n')
 const personaRead = await knowledge.getPersona()
 check('kb persona roundtrip', personaSaved.path.endsWith('persona.md') && personaRead.content.includes('独立开发者'), JSON.stringify(personaRead))
@@ -176,7 +184,9 @@ check('api kb create', kbCreated.ok === true && kbCreated.entry.title === 'API �
 const kbList = await (await fetch(`${base}/knowledge`)).json()
 check('api kb list shape', kbList.ok === true && Array.isArray(kbList.items) && kbList.tags.some(tag => tag.tag === '报告'), JSON.stringify(kbList.tags))
 /* No limit param: the route default (200) must apply, not 0/1. */
-check('api kb list defaults to full list', kbList.items.length === 2 && kbList.counts.entries === 2, JSON.stringify({ items: kbList.items.length, counts: kbList.counts }))
+check('api kb list defaults to full list', kbList.items.length === 3 && kbList.counts.entries === 3, JSON.stringify({ items: kbList.items.length, counts: kbList.counts }))
+const kbAutoApi = await (await fetch(`${base}/knowledge?status=auto`)).json()
+check('api kb status filter', kbAutoApi.items.length === 1 && kbAutoApi.items[0].status === 'auto' && kbAutoApi.tags.every(tag => tag.tag !== '报告'), JSON.stringify(kbAutoApi.tags))
 const kbSearch = await (await fetch(`${base}/knowledge/search?q=${encodeURIComponent('Markdown')}`)).json()
 check('api kb search', kbSearch.items.length === 1 && kbSearch.items[0].title === 'API 知识', JSON.stringify(kbSearch))
 const kbPatched = await (await fetch(`${base}/knowledge/${encodeURIComponent(kbCreated.entry.id)}`, {
