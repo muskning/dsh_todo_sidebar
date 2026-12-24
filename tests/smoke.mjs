@@ -9,13 +9,14 @@
 import { promises as fs } from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { TodoStore, formatLocal } from '../todo-store.js'
+import { TodoInputError, TodoStore, formatLocal } from '../todo-store.js'
 import { KnowledgeStore } from '../knowledge-store.js'
 import { createHubApi } from '../todo-api.js'
 import { createLlmBridge, parseJsonLoosely } from '../llm-bridge.js'
 import { createMemoryDistiller } from '../extract.js'
 import { createPersonaAuto } from '../persona-auto.js'
 import { createTodoChat } from '../todo-chat.js'
+import { createTodoImporter, extractTodosFromFile } from '../todo-import.js'
 
 let failures = 0
 function check(label, ok, detail) {
@@ -333,6 +334,11 @@ check('api todos chat unconfigured is 503', (await fetch(`${base}/todos/chat`, {
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ message: 'hi' }),
 })).status === 503)
+check('api todos import unconfigured is 503', (await fetch(`${base}/todos/import`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ files: [] }),
+})).status === 503)
 
 /* --------------------------- conversational todos --------------------------- */
 
@@ -403,6 +409,194 @@ const unavailableAnswer = await postChat({ message: '模型没挂载' })
 const unavailableBody = await unavailableAnswer.json()
 check('api chat unavailable is 503', unavailableAnswer.status === 503 && unavailableBody.unavailable === true, JSON.stringify(unavailableBody))
 await chatApi.close()
+
+/* ------------------------------ todo file import ------------------------------ */
+
+const NOW = new Date(2026, 11, 24, 10, 0, 0).getTime()
+const localIso = (y, mo, d, h, mi = 0) => new Date(y, mo - 1, d, h, mi, 0, 0).toISOString()
+
+const mdImport = extractTodosFromFile({
+  name: '周清单.md',
+  content: [
+    '# 周清单',
+    '',
+    '- [ ] [高] 整理插件发布说明 #工作 @个人中心 截止 2026-12-26 09:30',
+    '  - 附上更新日志',
+    '- [ ] 明天下午3点 评审设计',
+    '- [ ] 周五前 交报告',
+    '- [ ] [进行中] 迁移旧清单',
+    '  - 分类 工作 · 项目 个人中心 · 截止 2026-12-26 09:00',
+    '  - 备注 第一行',
+    '  - 第二行',
+    '- [x] 已经完成的事',
+    '- [ ] 整理插件发布说明',
+  ].join('\n'),
+}, { now: NOW })
+check('import md parses checklist and dedupes', mdImport.items.length === 4 && mdImport.skipped === 2 && mdImport.sawTasks === true, JSON.stringify(mdImport))
+const mdFirst = mdImport.items.find(item => item.title === '整理插件发布说明')
+check('import md inline tokens', mdFirst?.priority === 'high' && mdFirst?.category === '工作' && mdFirst?.project === '个人中心' && mdFirst?.dueAt === localIso(2026, 12, 26, 9, 30) && mdFirst?.notes === '附上更新日志', JSON.stringify(mdFirst))
+const mdReview = mdImport.items.find(item => item.title === '评审设计')
+check('import md relative date', mdReview?.dueAt === localIso(2026, 12, 25, 15, 0), JSON.stringify(mdReview))
+const mdReport = mdImport.items.find(item => item.title === '交报告')
+check('import md weekday date', mdReport?.dueAt === localIso(2026, 12, 25, 9, 0), JSON.stringify(mdReport))
+const mdMirror = mdImport.items.find(item => item.title === '迁移旧清单')
+check('import md mirror meta lines', mdMirror?.category === '工作' && mdMirror?.project === '个人中心' && mdMirror?.dueAt === localIso(2026, 12, 26, 9, 0) && mdMirror?.notes === '第一行\n第二行', JSON.stringify(mdMirror))
+
+const plainMd = extractTodosFromFile({ name: '说明.md', content: '# 说明\n\n这是一段说明文字。\n\n```md\n- [ ] 围栏里的不算\n```\n' }, { now: NOW })
+check('import md without list is empty', plainMd.items.length === 0 && plainMd.skipped === 0 && plainMd.sawTasks === false, JSON.stringify(plainMd))
+
+const txtImport = extractTodosFromFile({ name: '随手记.txt', content: '交水电费\n买咖啡豆 #生活\n' }, { now: NOW })
+check('import txt lines fallback', txtImport.items.length === 2 && txtImport.items[0].title === '交水电费' && txtImport.items[1].title === '买咖啡豆' && txtImport.items[1].category === '生活' && txtImport.skipped === 0, JSON.stringify(txtImport))
+
+const csvImport = extractTodosFromFile({
+  name: '表格.csv',
+  content: 'title,priority,due,category,notes,status\n"写周报, 含图表",高,2026-12-25 15:00,工作,附上数据,pending\n买咖啡豆,low,,生活,周末去,\n已完成的事,normal,,, ,done\n取消的事,,,,,canceled\n',
+}, { now: NOW })
+check('import csv quoted rows and skips finished', csvImport.items.length === 2 && csvImport.skipped === 2 && csvImport.items[0].title === '写周报, 含图表' && csvImport.items[0].priority === 'high' && csvImport.items[0].dueAt === localIso(2026, 12, 25, 15, 0) && csvImport.items[0].category === '工作' && csvImport.items[0].notes === '附上数据' && csvImport.items[1].title === '买咖啡豆' && csvImport.items[1].priority === 'low', JSON.stringify(csvImport))
+
+const tsvImport = extractTodosFromFile({ name: '表.tsv', content: 'title\tpriority\n事项A\thigh\n' }, { now: NOW })
+check('import tsv', tsvImport.items.length === 1 && tsvImport.items[0].title === '事项A' && tsvImport.items[0].priority === 'high', JSON.stringify(tsvImport))
+const bareCsv = extractTodosFromFile({ name: 'bare.csv', content: '第一件事\n第二件事\n' }, { now: NOW })
+check('import csv without header', bareCsv.items.length === 2 && bareCsv.items[1].title === '第二件事', JSON.stringify(bareCsv))
+
+const jsonImport = extractTodosFromFile({
+  name: '导入.json',
+  content: JSON.stringify({
+    todos: [
+      { title: '接口联调', dueAt: '2026-12-30T10:00:00+08:00', priority: 'high', category: '工作', project: '个人中心', notes: ['带文档', '约半小时'] },
+      { 标题: '中文键待办', 优先级: '低', 截止: '2026-12-28 09:00' },
+      '[ ] 字符串待办',
+      '[x] 字符串已完成',
+      { title: '[x] 对象已完成' },
+      { title: '已完成字段', done: true },
+      { title: '状态完成', status: '已完成' },
+      { title: '   ' },
+      { title: '接口联调', priority: 'low' },
+    ],
+  }),
+}, { now: NOW })
+check('import json objects and strings', jsonImport.items.length === 3 && jsonImport.skipped === 6, JSON.stringify(jsonImport))
+const jsonApiItem = jsonImport.items.find(item => item.title === '接口联调')
+check('import json fields', jsonApiItem?.dueAt === new Date('2026-12-30T10:00:00+08:00').toISOString() && jsonApiItem?.priority === 'high' && jsonApiItem?.category === '工作' && jsonApiItem?.project === '个人中心' && jsonApiItem?.notes === '带文档\n约半小时', JSON.stringify(jsonApiItem))
+const jsonZhItem = jsonImport.items.find(item => item.title === '中文键待办')
+check('import json chinese keys', jsonZhItem?.priority === 'low' && jsonZhItem?.dueAt === localIso(2026, 12, 28, 9, 0), JSON.stringify(jsonZhItem))
+const jsonArray = extractTodosFromFile({ name: 'arr.json', content: JSON.stringify(['甲', { title: '乙' }]) }, { now: NOW })
+check('import json root array', jsonArray.items.length === 2 && jsonArray.items[0].title === '甲' && jsonArray.items[1].title === '乙', JSON.stringify(jsonArray))
+
+const rejects = (fn) => {
+  try {
+    fn()
+    return false
+  } catch (error) {
+    return error instanceof TodoInputError
+  }
+}
+check('import json invalid is rejected', rejects(() => extractTodosFromFile({ name: 'bad.json', content: '{oops' }, { now: NOW })))
+check('import json bad shape is rejected', rejects(() => extractTodosFromFile({ name: 'shape.json', content: '{"foo":1}' }, { now: NOW })))
+check('import file argument validated', rejects(() => extractTodosFromFile({ name: 'a.txt' })) && rejects(() => extractTodosFromFile(null)))
+check('import file size limit', rejects(() => extractTodosFromFile({ name: 'big.txt', content: 'x'.repeat(80001) }, { now: NOW })))
+
+const importVault = path.join(root, 'import-vault')
+const importStore = new TodoStore(importVault)
+await importStore.init()
+await importStore.add({ title: '已有的待办' })
+let importAvailable = true
+let importThrow = false
+let importAnswer = null
+const importCalls = []
+const importLlm = {
+  available: () => importAvailable,
+  completeJson: async (options) => {
+    importCalls.push(options)
+    if (importThrow) throw new Error('model down')
+    if (typeof importAnswer === 'function') return importAnswer(options)
+    return importAnswer
+  },
+}
+const importer = createTodoImporter({ store: importStore, llm: importLlm, now: () => NOW, logger: { warn() {} } })
+const batch = await importer.importFiles([
+  { name: '清单.md', content: '- [ ] 已有的待办\n- [ ] 新待办甲 [高]\n- [x] 已完成\n- [ ] 清单.md 里再加一条 #工作\n' },
+  { name: 'bad.json', content: '{oops' },
+], { lang: 'zh' })
+check('import batch dedupes store and isolates bad file', batch.ok === true && batch.created === 2 && batch.skipped === 2 && batch.errors.length === 1 && batch.errors[0].name === 'bad.json' && batch.files[0].created === 2 && batch.files[0].skipped === 2 && batch.files[1].error !== null && importCalls.length === 0, JSON.stringify(batch))
+const batchNew = batch.items.find(item => item.title === '新待办甲')
+check('import batch stores fields', batchNew?.priority === 'high' && batchNew?.status === 'pending' && batch.items.some(item => item.title === '清单.md 里再加一条' && item.category === '工作'), JSON.stringify(batch.items))
+check('import batch counts', batch.counts.total === 3 && batch.counts.pending === 3, JSON.stringify(batch.counts))
+
+importAvailable = true
+importAnswer = () => ({ items: [{ title: '模型提取的待办', priority: 'high', notes: '来自模型' }, { title: '' }, { title: '模型提取的待办' }] })
+const llmBatch = await importer.importFiles([{ name: '会议记录.md', content: '# 会议记录\n\n讨论了下一阶段的计划。\n' }], { lang: 'zh' })
+check('import llm fallback extracts unstructured text', llmBatch.created === 1 && llmBatch.skipped === 2 && importCalls.length === 1 && importCalls[0].task === 'todo-sidebar-import' && importCalls[0].maxTokens === 1600 && importCalls[0].temperature === 0 && importCalls[0].system.includes('只输出 JSON'), JSON.stringify(llmBatch))
+const llmPayload = JSON.parse(importCalls[0].user)
+check('import llm payload carries clock and file', llmPayload.filename === '会议记录.md' && llmPayload.content.includes('下一阶段的计划') && llmPayload.now.startsWith('2026-12-24T10:00:00') && llmPayload.weekday === '星期四' && llmPayload.timezone.startsWith('UTC'), JSON.stringify(llmPayload))
+check('import llm result stored', llmBatch.items[0]?.title === '模型提取的待办' && llmBatch.items[0]?.priority === 'high' && llmBatch.items[0]?.notes === '来自模型', JSON.stringify(llmBatch.items))
+
+importThrow = true
+importAnswer = null
+const degradedImport = await importer.importFiles([{ name: '访谈.txt', content: '# 访谈\n' }])
+check('import llm failure degrades quietly', degradedImport.ok === true && degradedImport.created === 0 && degradedImport.skipped === 0 && degradedImport.errors.length === 0 && importCalls.length === 2, JSON.stringify(degradedImport))
+
+importAvailable = false
+importThrow = false
+const unavailableImport = await importer.importFiles([{ name: '无结构.md', content: '# 无结构\n\n只有说明\n' }])
+check('import skips model fallback when unavailable', unavailableImport.ok === true && unavailableImport.created === 0 && unavailableImport.skipped === 0 && importCalls.length === 2, JSON.stringify(unavailableImport))
+
+const rejectsAsync = async (fn) => {
+  try {
+    await fn()
+    return false
+  } catch (error) {
+    return error instanceof TodoInputError
+  }
+}
+check('import rejects empty files', await rejectsAsync(() => importer.importFiles([])) && await rejectsAsync(() => importer.importFiles(null)))
+check('import rejects too many files', await rejectsAsync(() => importer.importFiles(Array.from({ length: 9 }, (_, index) => ({ name: `f${index}.txt`, content: 'x' })))))
+check('import rejects bad file shape', await rejectsAsync(() => importer.importFiles([{ name: '   ', content: 'x' }])) && await rejectsAsync(() => importer.importFiles([{ name: 'a.txt', content: 42 }])))
+check('import rejects oversize file', await rejectsAsync(() => importer.importFiles([{ name: 'big.txt', content: 'x'.repeat(80001) }])))
+check('import rejects oversize total', await rejectsAsync(() => importer.importFiles(Array.from({ length: 4 }, (_, index) => ({ name: `t${index}.txt`, content: 'a'.repeat(70000) })))))
+
+const capVault = path.join(root, 'import-cap')
+const capStore = new TodoStore(capVault)
+await capStore.init()
+const capImporter = createTodoImporter({ store: capStore, now: () => NOW })
+const crossFile = await capImporter.importFiles([
+  { name: '一.md', content: '- [ ] 重复条目\n- [ ] 条目A\n' },
+  { name: '二.md', content: '- [ ] 重复条目\n- [ ] 条目B\n' },
+])
+check('import batch dedupes across files', crossFile.created === 3 && crossFile.skipped === 1 && crossFile.counts.total === 3, JSON.stringify({ created: crossFile.created, skipped: crossFile.skipped }))
+const many = Array.from({ length: 81 }, (_, index) => `- [ ] 批量条目 ${index + 1}`).join('\n')
+const capped = await capImporter.importFiles([{ name: 'many.md', content: many }])
+check('import caps at 80 new items', capped.created === 80 && capped.skipped === 1 && capped.items.length === 80 && capped.files[0].created === 80, JSON.stringify({ created: capped.created, skipped: capped.skipped }))
+
+/* ------------------------------- import API ------------------------------- */
+
+const importApi = createHubApi({ store: importStore, knowledge, importer, port: 38961 })
+const importPort = await importApi.start()
+const importBase = `http://127.0.0.1:${importPort}/api/hub`
+const postImport = (body) => fetch(`${importBase}/todos/import`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+check('api import rejects missing files', (await postImport({})).status === 400)
+check('api import rejects empty files', (await postImport({ files: [] })).status === 400)
+check('api import rejects nine files', (await postImport({ files: Array.from({ length: 9 }, (_, index) => ({ name: `f${index}.txt`, content: 'x' })) })).status === 400)
+check('api import rejects non-string content', (await postImport({ files: [{ name: 'a.txt', content: 7 }] })).status === 400)
+const apiImport = await (await postImport({
+  files: [{ name: 'api.md', content: '- [ ] API 导入事项 #工作\n- [x] 跳过项\n' }],
+  lang: 'zh',
+})).json()
+check('api import creates todos', apiImport.ok === true && apiImport.created === 1 && apiImport.skipped === 1 && apiImport.items[0]?.title === 'API 导入事项' && apiImport.items[0]?.category === '工作' && apiImport.items[0]?.status === 'pending' && apiImport.files[0]?.name === 'api.md' && apiImport.errors.length === 0 && typeof apiImport.counts?.total === 'number', JSON.stringify(apiImport))
+const apiImportStored = (await importStore.list({ status: 'all', keyword: 'API 导入事项' }))[0]
+check('api import persists to store', apiImportStored?.title === 'API 导入事项' && apiImportStored?.dueAt === null, JSON.stringify(apiImportStored))
+const apiImportPartial = await (await postImport({
+  files: [
+    { name: 'broken.json', content: '{' },
+    { name: 'ok.csv', content: 'title,priority\nCSV API 事项,high\n' },
+  ],
+})).json()
+check('api import isolates broken file', apiImportPartial.ok === true && apiImportPartial.created === 1 && apiImportPartial.errors.length === 1 && apiImportPartial.errors[0].name === 'broken.json' && apiImportPartial.files[0].error !== null && apiImportPartial.files[1].created === 1 && apiImportPartial.items[0]?.priority === 'high', JSON.stringify(apiImportPartial))
+await importApi.close()
 
 await api.close()
 await fs.rm(root, { recursive: true, force: true })

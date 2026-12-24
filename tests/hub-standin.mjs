@@ -18,6 +18,7 @@ import { createSessionBridge } from '../session-bridge.js'
 import { createMemoryDistiller } from '../extract.js'
 import { createPersonaAuto } from '../persona-auto.js'
 import { createTodoChat } from '../todo-chat.js'
+import { createTodoImporter } from '../todo-import.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const vault = process.env.STANDIN_VAULT ?? path.join(here, '.standin-vault')
@@ -60,6 +61,9 @@ const fakeLlm = {
     return 'ok'
   },
   async completeJson({ task, user } = {}) {
+    if (task === 'todo-sidebar-import') {
+      return { items: [{ title: '模型提取的待办', priority: 'normal' }] }
+    }
     if (task === 'todo-sidebar-chat') {
       const payload = JSON.parse(user)
       const message = String(payload.message ?? '')
@@ -124,7 +128,8 @@ const sessions = createSessionBridge({ get: () => undefined }, { source })
 const memories = createMemoryDistiller({ knowledge, llm: fakeLlm, source, vaultDir: vault })
 const persona = createPersonaAuto({ knowledge, store, llm: fakeLlm })
 const chat = createTodoChat({ store, llm: fakeLlm })
-const api = createHubApi({ store, knowledge, sessions, memories, persona, chat, port })
+const importer = createTodoImporter({ store, llm: fakeLlm })
+const api = createHubApi({ store, knowledge, sessions, memories, persona, chat, importer, port })
 const bound = await api.start()
 console.log(`standin hub http://127.0.0.1:${bound}/api/hub`)
 

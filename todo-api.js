@@ -32,18 +32,20 @@ import { LlmUnavailableError } from './llm-bridge.js'
 
 /** Requests are tiny JSON documents; anything larger is a bug or abuse. */
 const MAX_BODY_BYTES = 256 * 1024
+/** Import batches carry up to 8 files and 200k characters before JSON escaping. */
+const MAX_IMPORT_BODY_BYTES = 1024 * 1024
 
 /** Report the plugin identity so a probing client can tell servers apart. */
 const APP_ID = 'dsh-todo-sidebar'
 
-/** Read one JSON request body. */
-function readJsonBody(req) {
+/** Read one JSON request body, rejecting anything above `maxBytes`. */
+function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = []
     let size = 0
     req.on('data', (chunk) => {
       size += chunk.length
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         reject(new TodoInputError('request body too large'))
         req.destroy()
         return
@@ -135,7 +137,7 @@ function textParam(value) {
  * taken (several dsh surfaces may run at once); the resolved port is what the
  * panel discovers. `close()` is idempotent.
  */
-export function createHubApi({ store, knowledge, sessions, memories, persona, chat, port = 37891, portSpan = 10, logger }) {
+export function createHubApi({ store, knowledge, sessions, memories, persona, chat, importer, port = 37891, portSpan = 10, logger }) {
   let server = null
   let activePort = null
   let disabled = false
@@ -206,6 +208,17 @@ export function createHubApi({ store, knowledge, sessions, memories, persona, ch
         lang: body?.lang === 'en' ? 'en' : 'zh',
       })
       sendJson(res, 200, { ok: true, ...result })
+      return
+    }
+
+    if (req.method === 'POST' && route === '/api/hub/todos/import') {
+      if (importer === undefined) {
+        sendJson(res, 503, { ok: false, error: 'the todo file importer is not configured', unavailable: true })
+        return
+      }
+      const body = await readJsonBody(req, MAX_IMPORT_BODY_BYTES)
+      const result = await importer.importFiles(body?.files, { lang: body?.lang === 'en' ? 'en' : 'zh' })
+      sendJson(res, 200, result)
       return
     }
 

@@ -204,6 +204,42 @@ if (scenario === 'tasks' && mode === 'chat') {
   console.log(`tasks chat after: ${JSON.stringify(after)}`)
   await page.screenshot({ path: join(here, 'shots', 'browser-repro-tasks-chat.png') })
 }
+/* `import` feeds a Markdown checklist and a CSV into the todo toolbar picker; the host extracts and creates todos. */
+if (scenario === 'tasks' && mode === 'import') {
+  await page.setInputFiles('input[type=file]', [
+    {
+      name: '导入清单.md',
+      mimeType: 'text/markdown',
+      buffer: Buffer.from([
+        '# 导入清单',
+        '- [ ] [高] 整理插件发布说明 #工作 @个人中心 截止 2026-12-30 15:00',
+        '  - 附上更新日志',
+        '- [ ] 明天下午3点 评审导入功能 #工作',
+        '- [x] 已经完成的事',
+        '- [ ] 整理插件发布说明',
+      ].join('\n')),
+    },
+    {
+      name: '买菜.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('title,priority,category,notes\n买咖啡豆,low,生活,周末去\n'),
+    },
+  ])
+  await page.waitForTimeout(2200)
+  const notice = await page.evaluate(() => {
+    const node = document.querySelector('.tsw-notice')
+    return { kind: node?.getAttribute('data-kind') ?? '', text: node?.textContent ?? '' }
+  })
+  await page.click('.tsw-card:has-text("整理插件发布说明") .tsw-card-main')
+  await page.waitForTimeout(500)
+  const imported = await page.evaluate(() => ({
+    timeline: document.querySelectorAll('.tsw-tl-item').length,
+    titles: [...document.querySelectorAll('.tsw-card-title')].map(node => node.textContent),
+    metas: [...document.querySelectorAll('.tsw-card-meta')].map(node => node.textContent),
+    notes: [...document.querySelectorAll('.tsw-detail-notes')].map(node => node.textContent),
+  }))
+  console.log(`tasks import: notice=${JSON.stringify(notice)} ${JSON.stringify(imported)}`)
+}
 const shotName = [scenario, mode].filter(value => value !== '').join('-')
 const shot = join(here, 'shots', shotName === '' ? 'browser-repro.png' : `browser-repro-${shotName}.png`)
 await page.screenshot({ path: shot })

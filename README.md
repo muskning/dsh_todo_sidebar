@@ -17,6 +17,7 @@
 3. **首页**：输入框下方是今日未完成与逾期计数、完成率、四张统计卡（未完成 / 进行中 / 已完成 / 逾期）、最近完成、最近回忆、进行中焦点（可一键完成）、7 天完成趋势、即将到期，以及项目与分类 chips；所有数字可下钻到对应视图。
 4. **待办**顶部是对话式输入框，四个视角复用同一份数据：
    - **列表**：已逾期 / 今天 / 明天 / 本周内 / 以后 / 无截止 分组；按时间分组时以左侧竖直时间轴排列——左列日期 / 时刻、中间带圆点的时间线、右侧卡片。每个时间分组标题下有一条**时段密度条**（今天 / 明天按 3 小时段、本周内按天、已逾期 / 以后按日期）：柱高与颜色随该时段待办数变化、柱顶标出数量、当前时段描边；同一时段多条待办时圆点放大并显示数量、竖线段加粗。支持按时间、项目、分类、优先级、状态或不分组的折叠分组，搜索标题 / 分类 / 项目 / 备注；卡片没有左侧复选框；右缘是一枚状态胶囊，平时显示当前状态（未开始 / 进行中 / 已完成 / 已取消），鼠标移上去（或键盘聚焦）才换成可点的动作——未开始→**开始**（原地标记为进行中）、进行中→**完成**（标记已完成）、已完成→**重开**、已取消→**恢复**；点击卡片展开备注与生命周期操作（开始 / 暂停 / 取消 / 重开 / 恢复 / 删除）。这些操作都不会向会话输入框写入任何内容。
+   - **导入文件创建待办**：列表工具栏的 **导入** 按钮读取本地 `.md` / `.markdown` / `.txt` / `.text` / `.csv` / `.tsv` / `.json`（一次最多 8 个文件）。Markdown / 文本优先本地解析：复选框清单（`- [ ]`）或普通列表项成为待办，嵌套列表 / 缩进行成为备注，识别 `[高]` / `!high` / 低优先级、`#分类`、`@项目`、`截止 …` / `due …`、相对日期（今天 / 明天下午3点 / 周五前 / 下周一）以及镜像元信息行（`分类 … · 项目 … · 截止 …`、`备注 …`）；CSV / TSV 按表头列逐行提取（无表头时第一列作标题）；JSON 支持根数组、`{ items | todos }` 或单个待办对象。已完成（`[x]`、`done`、`status=done/已完成`）、与现有待办或批内重复的标题会跳过；只有不含列表结构的 Markdown / 文本才交给宿主模型兜底提取，模型不可用或失败时安静降级，不影响导入。单批最多新增 80 条；单个文件解析失败只记入该文件错误，同批其它文件继续。
    - **日历**：月视图彩条采样 + 周视图七日条带与当日议程。
    - **甘特图**：今天前后若干周，进度条从创建到截止（完成后到完成日），逾期红段。
    - **报告**：周 / 月 / 年确定性摘要，按分类或项目收窄，保存为 `reports/<period>.md` 或交给 Agent 润色。
@@ -113,6 +114,7 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
 - 打开「我的 · 关于我」时判断 persona 是否过期并自动重写。
 - 状态胶囊上的 **开始 / 完成 / 重开 / 恢复** 只把待办原地切换状态（未开始→进行中→已完成，或重开 / 恢复回未开始），不向会话输入框填入任何内容；**填入会话** / **交给 Agent** / **让 Agent 帮我整理** 仍通过 `requestDraftInitialization(..., { whenDraftExists: 'append' })` 把提示追加进当前会话输入框，不覆盖用户草稿。
 - 首页与待办页的输入框经 `POST /api/hub/todos/chat` 把一句话交给宿主模型：模型只返回 `{ reply, actions }`，其中 actions 仅允许 add / update，由 `todo-chat.js` 逐条校验后应用到待办存储。
+- 待办页工具栏的 **导入** 按钮在浏览器里读取文件文本，经 `POST /api/hub/todos/import` 交给 `todo-import.js`：本地确定性解析优先，仅在无结构文本时用 `llm-bridge` 兜底；结果逐条经 `TodoStore.add` 落盘，返回 `{ created, skipped, items, files, errors, counts }`，面板据此提示并刷新列表。
 
 ## HTTP API
 
@@ -123,6 +125,7 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
 | GET / POST | `/todos` | 列表（`status` / `category` / `project` / `keyword`）与新建 |
 | PATCH / DELETE | `/todos/:id` | 更新与删除 |
 | POST | `/todos/chat` | 对话式待办：一句话解析为新增 / 修改并应用（模型不可用时 503） |
+| POST | `/todos/import` | 从导入文件（Markdown / 文本 / CSV / TSV / JSON）提取待办并创建（本地解析 + 可选模型兜底；每批最多 8 个文件 / 80 条，未配置导入器时 503） |
 | GET / POST | `/knowledge` | 列表（`q` / `tag` / `status=user\|auto`）与新建 |
 | GET | `/knowledge/search` | BM25 检索（标题、正文、标签） |
 | PATCH / DELETE | `/knowledge/:id` | 更新与删除 |
@@ -143,7 +146,7 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
 
 - API 只监听回环地址；数据不出本机，模型调用走宿主 `llm` 服务。
 - Markdown 阅读器只输出文本节点，从不使用 `innerHTML`；链接仅放行 `http(s)`，不执行脚本。
-- 导入的文件在浏览器内读取文本后经同一 API 保存，不上传到任何远端。
+- 导入的知识库文档与待办文件都在浏览器内读取文本后经同一回环 API 交给宿主，不上传到任何远端。
 - 模型提炼、关于我整理与对话式待办在未配置模型时返回 503 并在面板显示「模型服务不可用」，其余功能不受影响。
 
 ## 目录结构
@@ -153,6 +156,7 @@ index.js            # Host：回环 API、Agent 工具、整理与提炼调度
 todo-store.js       # 待办存储（todos.json 原子写 + TODO.md 镜像）
 todo-api.js         # /api/hub 路由
 todo-chat.js        # 首页 / 待办页对话式待办（把一句话解析成新增 / 修改并校验应用）
+todo-import.js      # 待办文件导入（从 Markdown / 文本 / CSV / TSV / JSON 提取待办）
 knowledge-store.js  # 文档与提炼记忆（status: user | auto）
 hub-tools.js        # 10 个知识库 / 会话 / 报告 / persona 工具
 session-bridge.js   # 会话读取桥（宿主服务可用时）
@@ -172,7 +176,7 @@ tests/              # SSR / smoke / preview / 浏览器复现（不随包发布�
 ## 测试
 
 ```bash
-node tests/smoke.mjs        # Host 半端：存储、生命周期、知识库、persona、模型桥、提炼、对话式待办、回环 API
+node tests/smoke.mjs        # Host 半端：存储、生命周期、知识库、persona、模型桥、提炼、对话式待办、文件导入、回环 API
 node tests/render.mjs       # 全部视图的 SSR 渲染断言（React 缺失时跳过）
 node tests/preview.mjs && node tests/serve.mjs   # http://127.0.0.1:4173/ 面板预览
 node tests/shot.mjs         # Playwright 截图到 tests/shots/
@@ -182,7 +186,8 @@ node tests/hub-standin.mjs && node tests/browser-repro.mjs   # 真实浏览器�
 ## 已知限制
 
 - 知识库只收 Markdown / 纯文本；PDF、DOCX、XLSX、PPTX 的解析与 Wiki 化属于「资料空间」类插件，二者可并存。
-- 待办没有传统表单；首页与待办页都提供对话式输入框添加或修改待办，也可以在会话里让 Agent 创建。
+- 待办没有传统表单；首页与待办页都提供对话式输入框添加或修改待办，也可以在会话里让 Agent 创建，或在待办页工具栏导入文件提取待办。
+- 待办文件导入只读文本文件（`.md` / `.txt` / `.csv` / `.tsv` / `.json`），不支持 PDF / DOCX 等二进制；每批最多 8 个文件、新增 80 条，单文件 80,000 字符、总计 200,000 字符；仅当 Markdown / 文本没有可识别的列表结构时才调用模型兜底。
 - 提炼与关于我整理需要可用模型；模型服务不可用时相关视图显示明确降级状态。
 - 面板与宿主经回环 HTTP 通信；浏览器 profile 与桌面 profile 共享 vault，但各自绑定自己的端口。
 

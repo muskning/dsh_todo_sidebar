@@ -82,7 +82,7 @@ window.__ModuleLoader__.load({
       zh: {
         'type.label': '个人中心',
         'guide.title': '个人中心',
-        'guide.description': '个人档案中心：首页概览与对话式待办，待办（带时段密度的时间轴列表/日历/甘特/报告，同样支持对话式添改），知识库（自己管理的文档知识），我的（提炼出的回忆/关于我）',
+        'guide.description': '个人档案中心：首页概览与对话式待办，待办（带时段密度的时间轴列表/日历/甘特/报告，同样支持对话式添改与导入文件提取），知识库（自己管理的文档知识），我的（提炼出的回忆/关于我）',
         'panel.title': '个人中心',
         'badge': '{count} 未完成',
         'badge.title': '未完成 {active} · 进行中 {inProgress} · 已完成 {done} · 逾期 {overdue}',
@@ -152,6 +152,9 @@ window.__ModuleLoader__.load({
         'group.done': '已完成',
         'group.canceled': '已取消',
         'todos.empty': '这里没有待办',
+        'todo.import': '导入',
+        'todo.importTitle': '从 Markdown / TXT / CSV / JSON 文件提取待办',
+        'todo.importBusy': '导入中…',
         'calendar.prev': '上一月',
         'calendar.next': '下一月',
         'calendar.prevWeek': '上一周',
@@ -212,6 +215,11 @@ window.__ModuleLoader__.load({
         'notice.done': '已标记为已完成',
         'notice.sendFailed': '当前会话输入框暂不可用',
         'notice.failed': '操作失败：{error}',
+        'notice.todoImported': '已从文件中提取并创建 {count} 条待办',
+        'notice.todoImportedSkipped': '已创建 {count} 条待办，跳过 {skipped} 条',
+        'notice.todoImportSkipped': '没有新增待办，跳过 {skipped} 条（重复或已完成）',
+        'notice.todoImportEmpty': '没有从文件中提取到待办',
+        'notice.todoImportPartial': '已创建 {count} 条待办，{failed} 个文件未能解析',
         'confirm.delete': '删除这条待办？',
         'knowledge.recall': '回忆',
         'knowledge.auto': '自动提炼',
@@ -298,7 +306,7 @@ window.__ModuleLoader__.load({
       en: {
         'type.label': 'Personal hub',
         'guide.title': 'Personal hub',
-        'guide.description': 'A personal archive: a home dashboard with a conversational todo input, todos (the same conversational input plus a density timeline list, calendar, gantt, reports), a knowledge base of documents you manage, and me (distilled recall and about me)',
+        'guide.description': 'A personal archive: a home dashboard with a conversational todo input, todos (the same conversational input plus a density timeline list, calendar, gantt, reports, and file import), a knowledge base of documents you manage, and me (distilled recall and about me)',
         'panel.title': 'Personal hub',
         'badge': '{count} open',
         'badge.title': 'Open {active} · In progress {inProgress} · Done {done} · Overdue {overdue}',
@@ -368,6 +376,9 @@ window.__ModuleLoader__.load({
         'group.done': 'Done',
         'group.canceled': 'Canceled',
         'todos.empty': 'Nothing here',
+        'todo.import': 'Import',
+        'todo.importTitle': 'Extract todos from Markdown / TXT / CSV / JSON files',
+        'todo.importBusy': 'Importing…',
         'calendar.prev': 'Previous month',
         'calendar.next': 'Next month',
         'calendar.prevWeek': 'Previous week',
@@ -428,6 +439,11 @@ window.__ModuleLoader__.load({
         'notice.done': 'Marked as done',
         'notice.sendFailed': 'The current conversation input is unavailable',
         'notice.failed': 'Action failed: {error}',
+        'notice.todoImported': 'Created {count} todo(s) from the files',
+        'notice.todoImportedSkipped': 'Created {count} todo(s), skipped {skipped}',
+        'notice.todoImportSkipped': 'No new todos; skipped {skipped} (duplicate or already done)',
+        'notice.todoImportEmpty': 'No todos were extracted from the files',
+        'notice.todoImportPartial': 'Created {count} todo(s); {failed} file(s) could not be parsed',
         'confirm.delete': 'Delete this todo?',
         'knowledge.recall': 'Recall',
         'knowledge.auto': 'Auto',
@@ -759,6 +775,7 @@ window.__ModuleLoader__.load({
 .tsw-md-table th { font-weight: 600; color: var(--dsw-alias-label-primary); background: color-mix(in srgb, var(--dsw-alias-label-secondary) 6%, transparent); }
 .tsw-md-check { margin-right: 4px; color: var(--dsw-alias-label-tertiary); }
 .tsw-import { display: inline-flex; align-items: center; }
+.tsw-import[data-busy="true"] { pointer-events: none; opacity: 0.45; }
 .tsw-memory-strip { display: flex; flex: none; gap: 8px; align-items: flex-start; justify-content: space-between; padding: 8px 10px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 11px; }
 .tsw-memory-lines { display: flex; flex-direction: column; min-width: 0; }
 .tsw-memory-strip .tsw-note { padding: 0; }
@@ -961,6 +978,8 @@ window.__ModuleLoader__.load({
       const [chatDraft, setChatDraft] = React.useState('')
       const [chatLog, setChatLog] = React.useState([])
       const [chatBusy, setChatBusy] = React.useState(false)
+      // File import on the todos toolbar; appended last to keep the harness state slots stable.
+      const [importBusy, setImportBusy] = React.useState(false)
       const infoRef = React.useRef(null)
       const memoryAutoKicked = React.useRef(false)
       const personaAutoInFlight = React.useRef(false)
@@ -978,7 +997,6 @@ window.__ModuleLoader__.load({
 
       React.useEffect(() => () => {
         if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
-        if (sentTimer.current !== null) clearTimeout(sentTimer.current)
       }, [])
 
       /** Mark/unmark one item while its request is in flight. */
@@ -1238,6 +1256,38 @@ window.__ModuleLoader__.load({
         }).finally(() => {
           setChatBusy(false)
         })
+      }
+
+      /** Import local Markdown / text / CSV / JSON files: the host extracts todo drafts and creates them. */
+      const importTodoFiles = async (event) => {
+        const input = event.target
+        const files = Array.from(input.files ?? [])
+        input.value = ''
+        if (files.length === 0 || importBusy) return
+        setImportBusy(true)
+        try {
+          const payload = []
+          for (const file of files) payload.push({ name: file.name, content: await file.text() })
+          const data = await request('/todos/import', {
+            method: 'POST',
+            body: JSON.stringify({ files: payload, lang: reportLang() }),
+          })
+          const created = typeof data?.created === 'number' ? data.created : 0
+          const skipped = typeof data?.skipped === 'number' ? data.skipped : 0
+          const errors = Array.isArray(data?.errors) ? data.errors : []
+          if (errors.length > 0 && created === 0) showNotice('error', t('notice.failed', { error: errors[0]?.error ?? '' }))
+          else if (errors.length > 0) showNotice('error', t('notice.todoImportPartial', { count: created, failed: errors.length }))
+          else if (created === 0 && skipped > 0) showNotice('error', t('notice.todoImportSkipped', { skipped }))
+          else if (created === 0) showNotice('error', t('notice.todoImportEmpty'))
+          else if (skipped > 0) showNotice('ok', t('notice.todoImportedSkipped', { count: created, skipped }))
+          else showNotice('ok', t('notice.todoImported', { count: created }))
+          refresh()
+        } catch (error) {
+          if (error?.code === 'offline') setPhase('offline')
+          else showNotice('error', t('notice.failed', { error: error?.message ?? String(error) }))
+        } finally {
+          setImportBusy(false)
+        }
       }
 
       /** One mutating call: guard the offline case and reload the list afterwards. */
@@ -2206,6 +2256,19 @@ window.__ModuleLoader__.load({
               'data-active': String(statusFilter === value),
               onClick: () => setStatusFilter(value),
             }, t(`list.status.${value}`)))),
+          h('label', {
+            className: 'tsw-ghost tsw-import',
+            title: t('todo.importTitle'),
+            'data-busy': String(importBusy),
+          },
+            importBusy ? t('todo.importBusy') : t('todo.import'),
+            h('input', {
+              type: 'file',
+              accept: '.md,.markdown,.txt,.text,.csv,.tsv,.json,text/markdown,text/plain,text/csv,text/tab-separated-values,application/json',
+              multiple: true,
+              style: { display: 'none' },
+              onChange: importTodoFiles,
+            })),
           h('button', { type: 'button', className: 'tsw-icon-btn', title: t('action.refresh'), onClick: refresh }, '↻'),
         ),
         h('div', { className: 'tsw-toolbar' },
