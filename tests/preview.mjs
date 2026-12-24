@@ -5,7 +5,7 @@
  */
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { hasReact, loadReact, loadPanel } from './harness.mjs'
+import { hasReact, loadReact, loadPanel, SAMPLE_DENSE } from './harness.mjs'
 
 if (!hasReact()) {
   console.log('SKIP React is not installed locally')
@@ -17,6 +17,7 @@ const { React, renderToStaticMarkup } = loadReact()
 const PANELS = [
   ['首页（概览）', { view: 'home' }],
   ['待办（列表）', { view: 'tasks' }],
+  ['待办（时间轴·高密度）', { view: 'tasks', extra: { items: SAMPLE_DENSE } }],
   ['待办（折叠一组）', { view: 'tasks', collapsedGroup: 'time:bucket.overdue' }],
   ['待办（按项目）', { view: 'tasks', groupBy: 'project' }],
   ['待办（按分类）', { view: 'tasks', groupBy: 'category' }],

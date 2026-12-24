@@ -67,6 +67,21 @@ export const SAMPLE = [
   },
 ]
 
+/** Clustered deadlines for the timeline density assertions: two items share a slot, three share another. */
+export const SAMPLE_DENSE = [
+  ['d-1', '明天上午一', 'normal', iso(1, 9)],
+  ['d-2', '明天上午二', 'normal', iso(1, 9)],
+  ['d-3', '明天下午一', 'high', iso(1, 15)],
+  ['d-4', '明天下午二', 'normal', iso(1, 15)],
+  ['d-5', '明天下午三', 'normal', iso(1, 15)],
+  ['d-6', '这周五前评审', 'normal', iso(4, 10)],
+  ['d-7', '这周五前交付', 'normal', iso(4, 10)],
+  ['d-8', '下月复盘', 'normal', iso(20, 11)],
+].map(([id, title, priority, dueAt]) => ({
+  id, title, status: 'pending', priority, project: null, category: null, dueAt,
+  notes: null, createdAt: iso(-3), updatedAt: iso(-3), completedAt: null,
+}))
+
 /** Knowledge entries shaped like `GET /knowledge` items. */
 export const KNOWLEDGE = [
   {
@@ -174,7 +189,7 @@ export const REPORT_FILE = { name: '2026-W50.md', content: '# 2026 年第 50 周
 function makeReact(ReactReal, view, groupBy, expandedId, calMode, collapsedGroup, extra) {
   const week = calMode === 'week'
   const forced = {
-    0: 'ready', 1: SAMPLE,
+    0: 'ready', 1: extra.items ?? SAMPLE,
     2: { markdownPath: '~/dsh-vault/TODO.md', knowledgePath: '~/dsh-vault/knowledge.json', reportsDir: '~/dsh-vault/reports' },
     7: view, 8: 'active', 9: groupBy, 10: '',
     11: week ? new Date(NOW) : new Date(new Date(NOW).getFullYear(), new Date(NOW).getMonth(), 1),
@@ -271,9 +286,10 @@ export function loadPanel(React, view, groupBy, expandedId, calMode, collapsedGr
 }
 
 export const VIEWS = [
-  ['home', 'time', ['今天', '近 7 天完成', '即将到期', '最近完成', '最近回忆', '待办', '我的', 'tsw-tab', 'class="tsw-chat-input"', 'class="tsw-chat-send"', '对话式待办']],
-  ['tasks', 'time', ['按时间', '已逾期', '逾期的高优先级任务', 'tsw-group-chevron', 'class="tsw-timeline"', 'class="tsw-tl-item"', 'class="tsw-tl-when"', 'class="tsw-tl-date"', 'class="tsw-tl-clock"', 'class="tsw-tl-dot"', 'class="tsw-tl-rail"', 'class="tsw-tl-card"']],
-  ['tasks', 'project', ['按项目', '未分组', '!class="tsw-timeline"']],
+  ['home', 'time', ['今天', '近 7 天完成', '即将到期', '最近完成', '最近回忆', '待办', '我的', 'tsw-tab', 'class="tsw-chat-input"', 'class="tsw-chat-send"', '对话式待办', 'class="tsw-run" data-status="in_progress" data-action="done"', 'aria-label="进行中"', 'class="tsw-run-state">进行中</span>', 'class="tsw-run-action" aria-hidden="true">完成</span>', '!tsw-check', '!执行']],
+  ['tasks', 'time', ['按时间', '已逾期', '逾期的高优先级任务', 'tsw-group-chevron', 'class="tsw-timeline"', 'class="tsw-tl-item"', 'class="tsw-tl-when"', 'class="tsw-tl-date"', 'class="tsw-tl-clock"', 'class="tsw-tl-dot"', 'class="tsw-tl-rail"', 'class="tsw-tl-card"', 'class="tsw-chat-input"', 'class="tsw-chat-send"', 'class="tsw-tl-heat"', 'class="tsw-tl-heat-col" data-level="0"', 'class="tsw-tl-heat-col" data-level="1"', 'class="tsw-tl-heat-bar"', 'class="tsw-tl-heat-label"', 'class="tsw-run" data-status="pending" data-action="start"', 'class="tsw-run" data-status="in_progress" data-action="done"', 'class="tsw-run-state">未开始</span>', 'class="tsw-run-state">进行中</span>', 'class="tsw-run-action" aria-hidden="true">开始</span>', 'class="tsw-run-action" aria-hidden="true">完成</span>', '!tsw-check', '!执行']],
+  ['tasks', 'time', ['按时间', 'class="tsw-tl-heat"', 'class="tsw-tl-heat-col" data-level="1"', 'class="tsw-tl-heat-col" data-level="2"', 'class="tsw-tl-heat-col" data-level="3"', 'data-id="d-1" data-status="pending" data-prio="normal" data-density="2"', 'data-id="d-3" data-status="pending" data-prio="high" data-density="3"', 'title="同一时段共 3 项"', 'class="tsw-tl-dot" data-status="pending" data-prio="high" data-late="false" data-density="3" title="同一时段共 3 项">3</span>', 'class="tsw-run-state">未开始</span>', 'class="tsw-run-action" aria-hidden="true">开始</span>', '!class="tsw-run" data-action="done"', '!tsw-check', '!执行'], undefined, { items: SAMPLE_DENSE }],
+  ['tasks', 'project', ['按项目', '未分组', 'class="tsw-chat-input"', '!class="tsw-check"', '!class="tsw-timeline"']],
   ['tasks', 'category', ['按分类', '未分类']],
   ['tasks', 'time', ['tsw-cal-event', '今天'], undefined, { taskMode: 'calendar' }],
   ['tasks', 'time', ['tsw-week-strip', 'tsw-week-day'], 'week', { taskMode: 'calendar' }],

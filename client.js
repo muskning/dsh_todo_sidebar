@@ -82,7 +82,7 @@ window.__ModuleLoader__.load({
       zh: {
         'type.label': '个人中心',
         'guide.title': '个人中心',
-        'guide.description': '个人档案中心：首页概览与对话式待办，待办（时间轴列表/日历/甘特/报告），知识库（自己管理的文档知识），我的（提炼出的回忆/关于我）',
+        'guide.description': '个人档案中心：首页概览与对话式待办，待办（带时段密度的时间轴列表/日历/甘特/报告，同样支持对话式添改），知识库（自己管理的文档知识），我的（提炼出的回忆/关于我）',
         'panel.title': '个人中心',
         'badge': '{count} 未完成',
         'badge.title': '未完成 {active} · 进行中 {inProgress} · 已完成 {done} · 逾期 {overdue}',
@@ -126,6 +126,10 @@ window.__ModuleLoader__.load({
         'home.chatDone': '已处理',
         'home.chatUnavailable': '模型服务不可用，暂时无法对话式添加或修改待办',
         'home.chatPartial': '{count} 项操作未生效',
+        'heat.label': '时段密度：柱越高、数字越大，该时段待办越多',
+        'heat.hour': '{from}–{to} · {count} 项',
+        'heat.day': '{date} · {count} 项',
+        'heat.item': '同一时段共 {count} 项',
         'list.search': '搜索标题 / 项目 / 备注',
         'list.status.active': '未完成',
         'list.status.all': '全部',
@@ -173,7 +177,9 @@ window.__ModuleLoader__.load({
         'priority.high': '高',
         'priority.normal': '中',
         'priority.low': '低',
+        'status.pending': '未开始',
         'status.in_progress': '进行中',
+        'status.done': '已完成',
         'status.canceled': '已取消',
         'gantt.empty': '没有带日期的待办',
         'gantt.today': '今天',
@@ -181,17 +187,19 @@ window.__ModuleLoader__.load({
         'gantt.weeks8': '8 周',
         'gantt.legendLate': '逾期',
         'gantt.open': '在清单中查看这条待办',
-        'action.exec': '执行',
-        'action.execDone': '已开始',
-        'action.execTitle': '开始执行这条待办并标记为进行中',
+        'action.start': '开始',
+        'action.startTitle': '开始这条待办并标记为进行中',
+        'action.done': '完成',
+        'action.doneTitle': '把这条待办标记为已完成',
         'action.detail': '展开详情',
         'action.collapse': '收起详情',
         'action.refresh': '刷新',
-        'action.start': '开始',
         'action.pause': '暂停',
         'action.cancel': '取消',
         'action.restore': '恢复',
+        'action.restoreTitle': '恢复这条已取消的待办',
         'action.reopen': '重开',
+        'action.reopenTitle': '重新打开这条已完成的待办',
         'action.delete': '删除',
         'action.retry': '重试',
         'state.loading': '正在连接本地待办服务…',
@@ -201,7 +209,7 @@ window.__ModuleLoader__.load({
         'notice.deleted': '已删除',
         'notice.sent': '已填入当前会话输入框',
         'notice.started': '已标记为进行中',
-        'notice.inProgress': '这条待办已在进行中',
+        'notice.done': '已标记为已完成',
         'notice.sendFailed': '当前会话输入框暂不可用',
         'notice.failed': '操作失败：{error}',
         'confirm.delete': '删除这条待办？',
@@ -290,7 +298,7 @@ window.__ModuleLoader__.load({
       en: {
         'type.label': 'Personal hub',
         'guide.title': 'Personal hub',
-        'guide.description': 'A personal archive: a home dashboard with a conversational todo input, todos (timeline list, calendar, gantt, reports), a knowledge base of documents you manage, and me (distilled recall and about me)',
+        'guide.description': 'A personal archive: a home dashboard with a conversational todo input, todos (the same conversational input plus a density timeline list, calendar, gantt, reports), a knowledge base of documents you manage, and me (distilled recall and about me)',
         'panel.title': 'Personal hub',
         'badge': '{count} open',
         'badge.title': 'Open {active} · In progress {inProgress} · Done {done} · Overdue {overdue}',
@@ -334,6 +342,10 @@ window.__ModuleLoader__.load({
         'home.chatDone': 'Done',
         'home.chatUnavailable': 'The model service is unavailable; conversational todo edits are off',
         'home.chatPartial': '{count} action(s) did not apply',
+        'heat.label': 'Slot density: taller bars and bigger numbers mean more todos in that slot',
+        'heat.hour': '{from}–{to} · {count} item(s)',
+        'heat.day': '{date} · {count} item(s)',
+        'heat.item': '{count} items in this slot',
         'list.search': 'Search title / project / notes',
         'list.status.active': 'Open',
         'list.status.all': 'All',
@@ -381,7 +393,9 @@ window.__ModuleLoader__.load({
         'priority.high': 'High',
         'priority.normal': 'Mid',
         'priority.low': 'Low',
+        'status.pending': 'Not started',
         'status.in_progress': 'In progress',
+        'status.done': 'Done',
         'status.canceled': 'Canceled',
         'gantt.empty': 'No dated todos',
         'gantt.today': 'Today',
@@ -389,17 +403,19 @@ window.__ModuleLoader__.load({
         'gantt.weeks8': '8w',
         'gantt.legendLate': 'Overdue',
         'gantt.open': 'Open this todo in the list',
-        'action.exec': 'Run',
-        'action.execDone': 'Started',
-        'action.execTitle': 'Start this todo and mark it in progress',
+        'action.start': 'Start',
+        'action.startTitle': 'Start this todo and mark it in progress',
+        'action.done': 'Done',
+        'action.doneTitle': 'Mark this todo as done',
         'action.detail': 'Show details',
         'action.collapse': 'Hide details',
         'action.refresh': 'Refresh',
-        'action.start': 'Start',
         'action.pause': 'Pause',
         'action.cancel': 'Cancel',
         'action.restore': 'Restore',
+        'action.restoreTitle': 'Restore this canceled todo',
         'action.reopen': 'Reopen',
+        'action.reopenTitle': 'Reopen this completed todo',
         'action.delete': 'Delete',
         'action.retry': 'Retry',
         'state.loading': 'Connecting to the local todo service…',
@@ -409,7 +425,7 @@ window.__ModuleLoader__.load({
         'notice.deleted': 'Deleted',
         'notice.sent': 'Filled into the current conversation input',
         'notice.started': 'Marked as in progress',
-        'notice.inProgress': 'This todo is already in progress',
+        'notice.done': 'Marked as done',
         'notice.sendFailed': 'The current conversation input is unavailable',
         'notice.failed': 'Action failed: {error}',
         'confirm.delete': 'Delete this todo?',
@@ -576,17 +592,34 @@ window.__ModuleLoader__.load({
 .tsw-group[data-collapsed="true"] .tsw-group-chevron { transform: rotate(-90deg); }
 .tsw-count { font-weight: 400; color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; }
 .tsw-timeline { display: flex; flex: none; flex-direction: column; gap: 10px; }
+.tsw-tl-group { gap: 5px; }
 .tsw-tl-list { display: flex; flex: none; flex-direction: column; gap: 6px; }
-.tsw-tl-item { display: grid; grid-template-columns: 42px 12px minmax(0, 1fr); align-items: stretch; }
+.tsw-tl-heat { display: flex; flex-direction: column; margin: 1px 0 3px 58px; padding: 7px 9px 5px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 10px; }
+.tsw-tl-heat-cols { display: flex; gap: 4px; align-items: flex-end; overflow-x: auto; }
+.tsw-tl-heat-col { display: flex; flex: 1 0 18px; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.tsw-tl-heat-count { height: 11px; font-size: 9.5px; font-weight: 500; line-height: 11px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
+.tsw-tl-heat-track { display: flex; align-items: flex-end; width: 100%; height: 24px; overflow: hidden; background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 12%, transparent); border-radius: 4px; }
+.tsw-tl-heat-bar { display: block; width: 100%; min-height: 2px; background: var(--dsw-alias-state-business-primary); border-radius: 4px 4px 0 0; opacity: 0.35; transition: height 200ms ease; }
+.tsw-tl-heat-col[data-level="0"] .tsw-tl-heat-bar { opacity: 0; }
+.tsw-tl-heat-col[data-level="1"] .tsw-tl-heat-bar { opacity: 0.4; }
+.tsw-tl-heat-col[data-level="2"] .tsw-tl-heat-bar { opacity: 0.7; }
+.tsw-tl-heat-col[data-level="3"] .tsw-tl-heat-bar { opacity: 1; }
+.tsw-tl-heat-col[data-now="true"] .tsw-tl-heat-track { box-shadow: inset 0 0 0 1px var(--dsw-alias-state-business-primary); }
+.tsw-tl-heat-label { max-width: 100%; overflow: hidden; font-size: 9px; line-height: 11px; color: var(--dsw-alias-label-tertiary); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tsw-tl-item { display: grid; grid-template-columns: 42px 16px minmax(0, 1fr); align-items: stretch; }
 .tsw-tl-when { display: flex; flex-direction: column; align-items: flex-end; padding: 8px 1px 0 0; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .tsw-tl-date { font-size: 10px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .tsw-tl-clock { font-size: 10px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
 .tsw-tl-rail { position: relative; display: flex; justify-content: center; }
 .tsw-tl-rail::before { content: ''; position: absolute; top: 0; bottom: -6px; left: 50%; width: 1.5px; transform: translateX(-50%); background: var(--dsw-alias-border-l3); }
+.tsw-tl-item[data-density="2"] .tsw-tl-rail::before { width: 2.5px; background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, var(--dsw-alias-border-l3)); }
+.tsw-tl-item[data-density="3"] .tsw-tl-rail::before { width: 4px; background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 72%, var(--dsw-alias-border-l3)); }
 .tsw-tl-item:first-child .tsw-tl-rail::before { top: 17px; }
 .tsw-tl-item:last-child .tsw-tl-rail::before { bottom: auto; height: 17px; }
 .tsw-tl-item:first-child:last-child .tsw-tl-rail::before { display: none; }
-.tsw-tl-dot { position: relative; z-index: 1; align-self: flex-start; width: 8px; height: 8px; margin-top: 13px; border-radius: 50%; background: var(--dsw-alias-label-tertiary); box-shadow: 0 0 0 2px var(--dsw-alias-bg-layer-1); }
+.tsw-tl-dot { position: relative; z-index: 1; flex: none; align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; width: 8px; height: 8px; margin-top: 13px; color: var(--dsw-alias-bg-layer-1); font-size: 8px; font-weight: 600; line-height: 1; border-radius: 50%; background: var(--dsw-alias-label-tertiary); box-shadow: 0 0 0 2px var(--dsw-alias-bg-layer-1); font-variant-numeric: tabular-nums; }
+.tsw-tl-dot[data-density="2"] { width: 11px; height: 11px; margin-top: 11.5px; }
+.tsw-tl-dot[data-density="3"] { width: 15px; height: 15px; margin-top: 9.5px; font-size: 8.5px; box-shadow: 0 0 0 2px var(--dsw-alias-bg-layer-1), 0 0 0 4px color-mix(in srgb, var(--dsw-alias-state-business-primary) 36%, transparent); }
 .tsw-tl-dot[data-prio="high"] { background: var(--dsw-alias-state-error-primary); }
 .tsw-tl-dot[data-late="true"] { background: var(--dsw-alias-state-error-primary); }
 .tsw-tl-dot[data-status="in_progress"] { background: var(--dsw-alias-state-business-primary); }
@@ -604,12 +637,6 @@ window.__ModuleLoader__.load({
 .tsw-card[data-prio="high"][data-status="in_progress"] { box-shadow: inset 2px 0 0 var(--dsw-alias-state-business-primary); }
 .tsw-card[data-status="canceled"] { opacity: 0.6; }
 .tsw-card-main { display: flex; align-items: flex-start; gap: 9px; padding: 9px 10px; cursor: pointer; border-radius: 11px; }
-.tsw-check { display: flex; flex: none; align-items: center; justify-content: center; width: 17px; height: 17px; margin: 1px 0 0; padding: 0; color: transparent; cursor: pointer; background: transparent; border: 1.5px solid var(--dsw-alias-border-l4); border-radius: 50%; transition: border-color 140ms ease, background 140ms ease; }
-.tsw-check:hover { border-color: var(--dsw-alias-state-business-primary); }
-.tsw-check[data-progress="true"] { border-color: var(--dsw-alias-state-business-primary); }
-.tsw-check[data-progress="true"]::after { content: ''; width: 7px; height: 7px; background: var(--dsw-alias-state-business-primary); border-radius: 50%; }
-.tsw-check[data-done="true"] { color: var(--dsw-alias-bg-layer-1); background: var(--dsw-alias-state-success-primary); border-color: var(--dsw-alias-state-success-primary); }
-.tsw-check:disabled { cursor: default; opacity: 0.5; }
 .tsw-card-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
 .tsw-card-title { font-size: 13px; word-break: break-word; }
 .tsw-card[data-status="done"] .tsw-card-title { color: var(--dsw-alias-label-tertiary); text-decoration: line-through; }
@@ -617,11 +644,21 @@ window.__ModuleLoader__.load({
 .tsw-sep { opacity: 0.5; }
 .tsw-late { color: var(--dsw-alias-state-error-primary); }
 .tsw-low { color: var(--dsw-alias-state-success-primary); }
-.tsw-meta-progress { color: var(--dsw-alias-state-business-primary); }
-.tsw-run { flex: none; padding: 2px 8px; margin-top: 1px; color: var(--dsw-alias-state-business-primary); font: inherit; font-size: 11px; white-space: nowrap; cursor: pointer; background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent); border: 0.5px solid transparent; border-radius: 999px; opacity: 0.9; }
-.tsw-run:not(:disabled):hover { border-color: var(--dsw-alias-state-business-primary); opacity: 1; }
-.tsw-run:disabled { color: var(--dsw-alias-label-dimmed); cursor: default; background: transparent; }
-.tsw-card-detail { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px 36px; }
+.tsw-run { display: inline-flex; flex: none; align-items: center; justify-content: center; padding: 2px 8px; margin-top: 1px; font: inherit; font-size: 11px; line-height: 1.5; white-space: nowrap; cursor: pointer; border: 0.5px solid transparent; border-radius: 999px; opacity: 0.9; transition: color 140ms ease, background 140ms ease, border-color 140ms ease; }
+.tsw-run-state, .tsw-run-action { display: inline-block; }
+.tsw-run-action { display: none; }
+.tsw-run:not(:disabled):hover .tsw-run-state, .tsw-run:not(:disabled):focus-visible .tsw-run-state { display: none; }
+.tsw-run:not(:disabled):hover .tsw-run-action, .tsw-run:not(:disabled):focus-visible .tsw-run-action { display: inline-block; }
+.tsw-run[data-status="pending"] { color: var(--dsw-alias-label-secondary); background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 10%, transparent); }
+.tsw-run[data-status="in_progress"] { color: var(--dsw-alias-state-business-primary); background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent); }
+.tsw-run[data-status="done"] { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }
+.tsw-run[data-status="canceled"] { color: var(--dsw-alias-label-tertiary); background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 10%, transparent); }
+.tsw-run:not(:disabled):hover, .tsw-run:not(:disabled):focus-visible { opacity: 1; }
+.tsw-run[data-action="start"]:not(:disabled):hover, .tsw-run[data-action="start"]:not(:disabled):focus-visible { color: var(--dsw-alias-state-business-primary); border-color: var(--dsw-alias-state-business-primary); background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent); }
+.tsw-run[data-action="done"]:not(:disabled):hover, .tsw-run[data-action="done"]:not(:disabled):focus-visible { color: var(--dsw-alias-state-success-primary); border-color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }
+.tsw-run[data-action="reopen"]:not(:disabled):hover, .tsw-run[data-action="reopen"]:not(:disabled):focus-visible, .tsw-run[data-action="restore"]:not(:disabled):hover, .tsw-run[data-action="restore"]:not(:disabled):focus-visible { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l4); background: var(--dsw-alias-interactive-bg-hover); }
+.tsw-run:disabled { cursor: default; opacity: 0.5; }
+.tsw-card-detail { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
 .tsw-detail-notes { font-size: 12px; color: var(--dsw-alias-label-secondary); word-break: break-word; white-space: pre-wrap; }
 .tsw-detail-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .tsw-ghost { padding: 3px 9px; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; white-space: nowrap; cursor: pointer; background: transparent; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 7px; }
@@ -879,6 +916,7 @@ window.__ModuleLoader__.load({
       const [info, setInfo] = React.useState(null)
       const [busyIds, setBusyIds] = React.useState(() => new Set())
       const [notice, setNotice] = React.useState(null)
+      // Kept (unused) so the useState order that tests/harness.mjs relies on stays stable.
       const [sentId, setSentId] = React.useState(null)
       const [reloadKey, setReloadKey] = React.useState(0)
       const [view, setView] = React.useState('home')
@@ -927,7 +965,6 @@ window.__ModuleLoader__.load({
       const memoryAutoKicked = React.useRef(false)
       const personaAutoInFlight = React.useRef(false)
       const noticeTimer = React.useRef(null)
-      const sentTimer = React.useRef(null)
       const chatSeq = React.useRef(0)
 
       const showNotice = React.useCallback((kind, text) => {
@@ -1227,10 +1264,6 @@ window.__ModuleLoader__.load({
         )
       }
 
-      const toggleTodo = (item) => {
-        setStatus(item, item.status === 'done' ? 'pending' : 'done')
-      }
-
       const removeTodo = (item) => {
         if (typeof window !== 'undefined' && !window.confirm(t('confirm.delete'))) return
         setBusy(item.id, true)
@@ -1241,24 +1274,20 @@ window.__ModuleLoader__.load({
         )
       }
 
-      /** Clicking 执行 only advances the todo in place; nothing is injected into the composer. */
-      const execTodo = (item) => {
-        if (item.status === 'done' || item.status === 'canceled') return
-        if (item.status === 'in_progress') {
-          showNotice('ok', t('notice.inProgress'))
-          return
-        }
+      /** Status pill hover action 开始: advances a pending todo to in_progress in place; nothing is injected into the composer. */
+      const startTodo = (item) => {
+        if (item.status !== 'pending') return
         setBusy(item.id, true)
         void mutate(() => request(`/todos/${encodeURIComponent(item.id)}`, {
           method: 'PATCH',
           body: JSON.stringify({ status: 'in_progress' }),
         }).finally(() => setBusy(item.id, false)), t('notice.started'))
-        setSentId(item.id)
-        if (sentTimer.current !== null) clearTimeout(sentTimer.current)
-        sentTimer.current = setTimeout(() => {
-          sentTimer.current = null
-          setSentId((current) => (current === item.id ? null : current))
-        }, 1600)
+      }
+
+      /** Status pill hover action 完成: marks an in-progress todo done in place; nothing is injected into the composer. */
+      const finishTodo = (item) => {
+        if (item.status !== 'in_progress') return
+        setStatus(item, 'done', t('notice.done'))
       }
 
       /* ---------------- knowledge, conversations, reports actions ---------------- */
@@ -1575,6 +1604,76 @@ window.__ModuleLoader__.load({
         })
         .filter(group => group.items.length > 0)
 
+      /**
+       * Density behind the timeline. A slot is a 3-hour span for today/tomorrow and
+       * a calendar day for the wider buckets, so the vertical rail, the dots and the
+       * bar strip under each group header all read the same busy spans.
+       */
+      const slotOf = (bucketKey, item) => {
+        if (bucketKey === 'bucket.none') return null
+        const due = item.dueAt === null || item.dueAt === undefined || item.dueAt === '' ? NaN : Date.parse(item.dueAt)
+        if (Number.isNaN(due)) return null
+        const date = new Date(due)
+        const day = `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+        if (bucketKey === 'bucket.today' || bucketKey === 'bucket.tomorrow') return `${day}#${Math.floor(date.getHours() / 3)}`
+        return day
+      }
+      const timelineDensity = new Map()
+      const timelineHeat = new Map()
+      const currentSlot = Math.floor(new Date(now).getHours() / 3)
+      for (const group of timeGroups) {
+        if (group.key === 'bucket.none') continue
+        const hourly = group.key === 'bucket.today' || group.key === 'bucket.tomorrow'
+        const slots = new Map()
+        if (hourly) {
+          for (let index = 0; index < 8; index++) {
+            const from = `${pad2(index * 3)}:00`
+            const to = `${pad2(index * 3 + 3)}:00`
+            slots.set(`h${index}`, {
+              key: `h${index}`, label: pad2(index * 3), count: 0, from, to,
+              now: group.key === 'bucket.today' && index === currentSlot,
+            })
+          }
+        } else if (group.key === 'bucket.week') {
+          for (let offset = 2; offset <= 6; offset++) {
+            const day = addDays(new Date(todayStart), offset)
+            const key = `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}`
+            const label = `${day.getMonth() + 1}/${day.getDate()}`
+            slots.set(key, { key, label, count: 0, date: label })
+          }
+        }
+        const itemSlot = new Map()
+        for (const item of group.items) {
+          const raw = slotOf(group.key, item)
+          if (raw === null) continue
+          const key = hourly ? `h${Number(raw.split('#')[1])}` : raw
+          let slot = slots.get(key)
+          if (slot === undefined) {
+            const [, month, day] = key.split('-').map(Number)
+            const label = `${month}/${day}`
+            slot = { key, label, count: 0, date: label }
+            slots.set(key, slot)
+          }
+          slot.count += 1
+          itemSlot.set(item.id, key)
+        }
+        const ordered = [...slots.values()].sort((a, b) => a.key.localeCompare(b.key))
+        const max = Math.max(0, ...ordered.map(slot => slot.count))
+        timelineHeat.set(group.key, ordered.map((slot) => {
+          const level = slot.count === 0 ? 0 : slot.count === 1 ? 1 : slot.count === 2 ? 2 : 3
+          const height = slot.count === 0 || max === 0 ? 0 : Math.max(24, Math.round(slot.count / max * 100))
+          const title = slot.from === undefined
+            ? t('heat.day', { date: slot.date, count: slot.count })
+            : t('heat.hour', { from: slot.from, to: slot.to, count: slot.count })
+          return { key: slot.key, label: slot.label, count: slot.count, level, height, now: slot.now, title }
+        }))
+        for (const item of group.items) {
+          const key = itemSlot.get(item.id)
+          const count = key === undefined ? 1 : slots.get(key).count
+          timelineDensity.set(item.id, { count, level: count >= 3 ? 3 : count === 2 ? 2 : 1 })
+        }
+      }
+
       const statusGroups = ['pending', 'in_progress', 'done', 'canceled']
         .map((key) => ({
           key,
@@ -1741,6 +1840,42 @@ window.__ModuleLoader__.load({
         return h('div', { className: 'tsw-card-meta' }, ...out)
       }
 
+      /** What the status pill reads by default: the item's current state. */
+      const statusTextOf = (item) => {
+        if (item.status === 'pending') return t('status.pending')
+        if (item.status === 'in_progress') return t('status.in_progress')
+        if (item.status === 'done') return t('status.done')
+        return t('status.canceled')
+      }
+
+      /** What hovering or focusing the status pill reveals: the one-click transition for that state. */
+      const statusActionOf = (item) => {
+        if (item.status === 'pending') return { kind: 'start', label: t('action.start'), title: t('action.startTitle'), run: () => startTodo(item) }
+        if (item.status === 'in_progress') return { kind: 'done', label: t('action.done'), title: t('action.doneTitle'), run: () => finishTodo(item) }
+        if (item.status === 'done') return { kind: 'reopen', label: t('action.reopen'), title: t('action.reopenTitle'), run: () => setStatus(item, 'pending') }
+        return { kind: 'restore', label: t('action.restore'), title: t('action.restoreTitle'), run: () => setStatus(item, 'pending') }
+      }
+
+      /** Status pill: shows the current state; hover / keyboard focus swaps it for the action that changes state. */
+      const renderStatusPill = (item, busy) => {
+        const action = statusActionOf(item)
+        return h('button', {
+          type: 'button',
+          className: 'tsw-run',
+          'data-status': item.status,
+          'data-action': action.kind,
+          title: action.title,
+          'aria-label': statusTextOf(item),
+          disabled: busy,
+          onClick: (event) => {
+            event.stopPropagation()
+            action.run()
+          },
+        },
+          h('span', { className: 'tsw-run-state' }, statusTextOf(item)),
+          h('span', { className: 'tsw-run-action', 'aria-hidden': true }, action.label))
+      }
+
       const renderCard = (item) => {
         const done = item.status === 'done'
         const canceled = item.status === 'canceled'
@@ -1760,8 +1895,6 @@ window.__ModuleLoader__.load({
         if (typeof item.category === 'string' && item.category !== '') {
           meta.push(h('span', { key: 'category', className: 'tsw-kb-tag' }, item.category))
         }
-        if (inProgress) meta.push(h('span', { key: 'state', className: 'tsw-meta-progress' }, t('status.in_progress')))
-        else if (canceled) meta.push(h('span', { key: 'state' }, t('status.canceled')))
         if (item.priority === 'high') meta.push(h('span', { key: 'prio', className: 'tsw-late' }, t('priority.high')))
         else if (item.priority === 'low') meta.push(h('span', { key: 'prio', className: 'tsw-low' }, t('priority.low')))
 
@@ -1797,43 +1930,11 @@ window.__ModuleLoader__.load({
               if (event.key === 'Enter') toggle()
             },
           },
-            h('button', {
-              type: 'button',
-              className: 'tsw-check',
-              'data-done': String(done),
-              'data-progress': String(inProgress),
-              disabled: busy || canceled,
-              'aria-label': item.title,
-              onClick: (event) => {
-                event.stopPropagation()
-                toggleTodo(item)
-              },
-            }, done ? h('svg', {
-              key: 'check',
-              width: 10,
-              height: 10,
-              viewBox: '0 0 12 12',
-              fill: 'none',
-              stroke: 'currentColor',
-              strokeWidth: 2,
-              strokeLinecap: 'round',
-              strokeLinejoin: 'round',
-              'aria-hidden': true,
-            }, h('path', { d: 'M2.5 6.4 4.8 8.7 9.5 3.6' })) : null),
             h('div', { className: 'tsw-card-text' },
               h('div', { className: 'tsw-card-title' }, item.title),
               meta.length > 0 ? metaLine(meta) : null,
             ),
-            h('button', {
-              type: 'button',
-              className: 'tsw-run',
-              title: t('action.execTitle'),
-              disabled: done || canceled || busy,
-              onClick: (event) => {
-                event.stopPropagation()
-                execTodo(item)
-              },
-            }, sentId === item.id ? t('action.execDone') : t('action.exec')),
+            renderStatusPill(item, busy),
           ),
           open ? h('div', { className: 'tsw-card-detail' },
             typeof item.notes === 'string' && item.notes !== '' ? h('div', { className: 'tsw-detail-notes' }, item.notes) : null,
@@ -1842,9 +1943,29 @@ window.__ModuleLoader__.load({
         )
       }
 
-      /** One row of the time-grouped list: timestamp on the left, a dot on the rail, the card on the right. */
+      /** Density strip under one time-group header: one bar per slot, height and level follow the count. */
+      const renderTimelineHeat = (groupKey) => {
+        const slots = timelineHeat.get(groupKey)
+        if (slots === undefined || slots.length === 0) return null
+        return h('div', { className: 'tsw-tl-heat', 'aria-label': t('heat.label') },
+          h('div', { className: 'tsw-tl-heat-cols' }, ...slots.map(slot => h('div', {
+            key: slot.key,
+            className: 'tsw-tl-heat-col',
+            'data-level': String(slot.level),
+            'data-now': String(slot.now === true),
+            title: slot.title,
+          },
+            h('span', { className: 'tsw-tl-heat-count' }, slot.count === 0 ? '' : String(slot.count)),
+            h('span', { className: 'tsw-tl-heat-track' },
+              h('span', { className: 'tsw-tl-heat-bar', style: { height: `${slot.height}%` } })),
+            h('span', { className: 'tsw-tl-heat-label' }, slot.label)))))
+      }
+
+      /** One row of the time-grouped list: timestamp on the left, a density dot on the rail, the card on the right. */
       const renderTimelineItem = (item) => {
         const when = whenOf(item)
+        const density = timelineDensity.get(item.id) ?? { count: 1, level: 1 }
+        const densityText = density.count > 1 ? (density.count > 9 ? '9+' : String(density.count)) : null
         const late = item.status !== 'done' && item.status !== 'canceled'
           && item.dueAt !== null && item.dueAt !== undefined && item.dueAt !== ''
           && !Number.isNaN(Date.parse(item.dueAt)) && Date.parse(item.dueAt) < now
@@ -1854,6 +1975,7 @@ window.__ModuleLoader__.load({
           'data-id': item.id,
           'data-status': item.status,
           'data-prio': item.priority,
+          'data-density': String(density.level),
         },
           h('div', { className: 'tsw-tl-when' },
             h('span', { className: late ? 'tsw-tl-date tsw-late' : 'tsw-tl-date' }, when.date),
@@ -1864,7 +1986,9 @@ window.__ModuleLoader__.load({
               'data-status': item.status,
               'data-prio': item.priority,
               'data-late': String(late),
-            })),
+              'data-density': String(density.level),
+              title: density.count > 1 ? t('heat.item', { count: density.count }) : undefined,
+            }, densityText)),
           h('div', { className: 'tsw-tl-card' }, renderCard(item)),
         )
       }
@@ -1935,16 +2059,7 @@ window.__ModuleLoader__.load({
               onClick: () => goTodos({ status: 'active', query: item.title }),
             },
               h('span', { className: 'tsw-row-title' }, item.title),
-              h('button', {
-                type: 'button',
-                className: 'tsw-run',
-                title: t('action.execTitle'),
-                disabled: busyIds.has(item.id),
-                onClick: (event) => {
-                  event.stopPropagation()
-                  execTodo(item)
-                },
-              }, sentId === item.id ? t('action.execDone') : t('action.exec')),
+              renderStatusPill(item, busyIds.has(item.id)),
             )),
         ),
         h('div', { className: 'tsw-section' },
@@ -2003,8 +2118,8 @@ window.__ModuleLoader__.load({
         ),
       ]
 
-      /** The home input: one message becomes add/update actions over the todo list. */
-      const renderHomeChat = () => h('div', { className: 'tsw-chat' },
+      /** The conversational todo input, shared by Home and Todos: one message becomes add/update actions. */
+      const renderChatBox = () => h('div', { className: 'tsw-chat' },
         chatLog.length === 0
           ? h('div', { className: 'tsw-chat-hint' }, t('home.chatHint'))
           : h('div', { className: 'tsw-chat-log' }, ...chatLog.map(entry => h('div', {
@@ -2042,7 +2157,7 @@ window.__ModuleLoader__.load({
           .slice(0, 3)
         const memoryPeek = knowledgeItems.filter(entry => entry.status === 'auto').slice(0, 3)
         return h('div', { className: 'tsw-body' },
-          renderHomeChat(),
+          renderChatBox(),
           ...renderHomeTop(),
           h('div', { className: 'tsw-section' },
             sectionHead(t('home.done'), doneItems.length),
@@ -2127,7 +2242,9 @@ window.__ModuleLoader__.load({
                 'data-collapsed': String(collapsed),
               },
                 renderGroupHead(group, collapsed),
-                collapsed ? null : h('div', { className: 'tsw-tl-list' }, ...group.items.map(renderTimelineItem)))
+                collapsed ? null : h(React.Fragment, null,
+                  renderTimelineHeat(group.key),
+                  h('div', { className: 'tsw-tl-list' }, ...group.items.map(renderTimelineItem))))
             }))
             : groups.map((group) => {
               const collapsed = collapsedGroups.has(groupKeyOf(group.key))
@@ -2924,6 +3041,7 @@ window.__ModuleLoader__.load({
               onClick: () => setTaskMode(mode),
             }, t(key)))),
         ),
+        renderChatBox(),
         taskMode === 'calendar' ? renderCalendar()
           : taskMode === 'gantt' ? renderGantt()
             : taskMode === 'reports' ? renderReport()

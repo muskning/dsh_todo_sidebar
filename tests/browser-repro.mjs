@@ -116,23 +116,93 @@ if (scenario === 'home' && mode === 'chat') {
   await page.click('.tsw-tabs button:has-text("待办")')
   await page.waitForTimeout(900)
 }
-/* `exec` clicks 执行 on a pending card and expects no composer injection. */
+/* `exec` checks the status pill: cards show their state (no checkbox), hover swaps in 开始 / 完成, clicks advance in place; no composer injection. */
 if (scenario === 'tasks' && mode === 'exec') {
   const run = page.locator('.tsw-card[data-status="pending"] .tsw-run').first()
   const before = await page.evaluate(() => ({
     calls: window.__DRAFT_CALLS__.length,
+    checks: document.querySelectorAll('.tsw-check').length,
     inProgress: document.querySelectorAll('.tsw-card[data-status="in_progress"]').length,
+    labels: [...document.querySelectorAll('.tsw-card')]
+      .map(card => {
+        const pill = card.querySelector('.tsw-run')
+        return `${card.getAttribute('data-status')}:${pill?.querySelector('.tsw-run-state')?.textContent ?? '-'}/${pill?.querySelector('.tsw-run-action')?.textContent ?? '-'}`
+      }),
   }))
   await run.click()
   await page.waitForTimeout(1400)
   const after = await page.evaluate(() => ({
     calls: window.__DRAFT_CALLS__.length,
+    checks: document.querySelectorAll('.tsw-check').length,
     inProgress: document.querySelectorAll('.tsw-card[data-status="in_progress"]').length,
     notice: document.querySelector('.tsw-notice')?.textContent ?? '',
     timeline: document.querySelectorAll('.tsw-tl-item').length,
     when: [...document.querySelectorAll('.tsw-tl-when')].slice(0, 3).map(node => node.textContent),
+    chat: document.querySelectorAll('.tsw-chat-input').length,
+    labels: [...document.querySelectorAll('.tsw-card')]
+      .map(card => {
+        const pill = card.querySelector('.tsw-run')
+        return `${card.getAttribute('data-status')}:${pill?.querySelector('.tsw-run-state')?.textContent ?? '-'}/${pill?.querySelector('.tsw-run-action')?.textContent ?? '-'}`
+      }),
+    heat: [...document.querySelectorAll('.tsw-tl-heat-col')]
+      .map(node => ({
+        title: node.getAttribute('title'),
+        level: node.getAttribute('data-level'),
+        count: node.querySelector('.tsw-tl-heat-count')?.textContent ?? '',
+      }))
+      .filter(col => col.count !== ''),
+    density: [...document.querySelectorAll('.tsw-tl-dot')]
+      .map(node => `${node.getAttribute('data-density')}:${node.textContent}`),
   }))
-  console.log(`exec before: ${JSON.stringify(before)} after: ${JSON.stringify(after)}`)
+  const inProgressPill = page.locator('.tsw-card[data-status="in_progress"] .tsw-run').first()
+  const resting = await inProgressPill.evaluate(node => ({
+    state: getComputedStyle(node.querySelector('.tsw-run-state')).display,
+    action: getComputedStyle(node.querySelector('.tsw-run-action')).display,
+  }))
+  await inProgressPill.hover()
+  const hovered = await inProgressPill.evaluate(node => ({
+    state: getComputedStyle(node.querySelector('.tsw-run-state')).display,
+    action: getComputedStyle(node.querySelector('.tsw-run-action')).display,
+    actionText: node.querySelector('.tsw-run-action').textContent,
+  }))
+  await page.screenshot({ path: join(here, 'shots', 'browser-repro-tasks-hover.png') })
+  await inProgressPill.click()
+  await page.waitForTimeout(1400)
+  const finished = await page.evaluate(() => ({
+    calls: window.__DRAFT_CALLS__.length,
+    checks: document.querySelectorAll('.tsw-check').length,
+    inProgress: document.querySelectorAll('.tsw-card[data-status="in_progress"]').length,
+    notice: document.querySelector('.tsw-notice')?.textContent ?? '',
+    labels: [...document.querySelectorAll('.tsw-card')]
+      .map(card => {
+        const pill = card.querySelector('.tsw-run')
+        return `${card.getAttribute('data-status')}:${pill?.querySelector('.tsw-run-state')?.textContent ?? '-'}/${pill?.querySelector('.tsw-run-action')?.textContent ?? '-'}`
+      }),
+  }))
+  console.log(`exec before: ${JSON.stringify(before)} after: ${JSON.stringify(after)} hover: ${JSON.stringify({ resting, hovered })} finished: ${JSON.stringify(finished)}`)
+}
+/* `chat` drives the todo-tab input: one add turn creates a todo and bumps its slot density. */
+if (scenario === 'tasks' && mode === 'chat') {
+  const input = page.locator('.tsw-chat-input')
+  await input.fill('提醒我明天上午十点评审插件')
+  await input.press('Enter')
+  await page.waitForTimeout(2200)
+  const chatLog = await page.locator('.tsw-chat-msg').allTextContents()
+  console.log(`chat log: ${JSON.stringify(chatLog)}`)
+  const after = await page.evaluate(() => ({
+    chat: document.querySelectorAll('.tsw-chat-input').length,
+    heat: [...document.querySelectorAll('.tsw-tl-heat-col')]
+      .map(node => ({
+        title: node.getAttribute('title'),
+        level: node.getAttribute('data-level'),
+        count: node.querySelector('.tsw-tl-heat-count')?.textContent ?? '',
+      }))
+      .filter(col => col.count !== ''),
+    density: [...document.querySelectorAll('.tsw-tl-dot')]
+      .map(node => `${node.getAttribute('data-density')}:${node.textContent}`),
+  }))
+  console.log(`tasks chat after: ${JSON.stringify(after)}`)
+  await page.screenshot({ path: join(here, 'shots', 'browser-repro-tasks-chat.png') })
 }
 const shotName = [scenario, mode].filter(value => value !== '').join('-')
 const shot = join(here, 'shots', shotName === '' ? 'browser-repro.png' : `browser-repro-${shotName}.png`)

@@ -28,10 +28,19 @@ await fs.mkdir(vault, { recursive: true })
 
 const store = new TodoStore(vault)
 await store.init()
+const tomorrowAfternoon = new Date(Date.now() + 86400000)
+tomorrowAfternoon.setHours(15, 0, 0, 0)
 await store.add({
   title: '把记忆页改成跨对话提炼',
   priority: 'high',
-  dueAt: new Date(Date.now() + 86400000).toISOString(),
+  dueAt: tomorrowAfternoon.toISOString(),
+  project: '个人中心',
+})
+/* Shares the same due slot as the item above so the timeline density reads 2. */
+await store.add({
+  title: '给时间轴加时段密度条',
+  priority: 'normal',
+  dueAt: tomorrowAfternoon.toISOString(),
   project: '个人中心',
 })
 await store.add({ title: '给「关于我」加自动整理', priority: 'normal' })
