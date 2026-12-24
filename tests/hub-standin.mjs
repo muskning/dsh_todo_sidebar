@@ -17,6 +17,7 @@ import { createHubApi } from '../todo-api.js'
 import { createSessionBridge } from '../session-bridge.js'
 import { createMemoryDistiller } from '../extract.js'
 import { createPersonaAuto } from '../persona-auto.js'
+import { createTodoChat } from '../todo-chat.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const vault = process.env.STANDIN_VAULT ?? path.join(here, '.standin-vault')
@@ -49,7 +50,28 @@ const fakeLlm = {
     }
     return 'ok'
   },
-  async completeJson() {
+  async completeJson({ task, user } = {}) {
+    if (task === 'todo-sidebar-chat') {
+      const payload = JSON.parse(user)
+      const message = String(payload.message ?? '')
+      if (message.includes('提醒我') || message.includes('添加')) {
+        const title = message.replace(/^.*?(?:提醒我|添加)[，,：:]?/, '').trim().slice(0, 24) || '新待办'
+        const due = new Date(Date.now() + 86400000)
+        due.setHours(15, 0, 0, 0)
+        return {
+          reply: `已添加「${title}」，截止明天 15:00`,
+          actions: [{ op: 'add', title, dueAt: due.toISOString(), priority: 'normal' }],
+        }
+      }
+      const target = payload.todos.find(item => item.status !== 'done')
+      if (message.includes('高优先级') && target !== undefined) {
+        return {
+          reply: `已把「${target.title}」标为高优先级`,
+          actions: [{ op: 'update', id: target.id, priority: 'high' }],
+        }
+      }
+      return { reply: '可以直接说「提醒我…」来添加待办，或「把某条改成高优先级」', actions: [] }
+    }
     return {
       memories: [
         { title: '记忆改为跨对话提炼', body: '记忆页以提炼出的条目为主，原始对话只作为下钻来源。', tags: ['设计'], reason: '用户取舍' },
@@ -92,7 +114,8 @@ const source = {
 const sessions = createSessionBridge({ get: () => undefined }, { source })
 const memories = createMemoryDistiller({ knowledge, llm: fakeLlm, source, vaultDir: vault })
 const persona = createPersonaAuto({ knowledge, store, llm: fakeLlm })
-const api = createHubApi({ store, knowledge, sessions, memories, persona, port })
+const chat = createTodoChat({ store, llm: fakeLlm })
+const api = createHubApi({ store, knowledge, sessions, memories, persona, chat, port })
 const bound = await api.start()
 console.log(`standin hub http://127.0.0.1:${bound}/api/hub`)
 

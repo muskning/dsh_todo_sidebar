@@ -13,9 +13,9 @@
 ## 功能
 
 1. **底部四 tab**：首页 / 待办 / 知识库 / 我的，头部跟随当前 tab 切换标题。
-2. **首页**：今日未完成与逾期计数、完成率、四张统计卡（未完成 / 进行中 / 已完成 / 逾期）、最近完成、最近回忆、进行中焦点、7 天完成趋势、即将到期，以及项目与分类 chips；所有数字可下钻到对应视图。
+2. **首页**：顶部是对话式待办输入框（说一句话让模型解析成新增 / 修改操作并应用，如「明天下午三点交周报」「把评审改到周五」）；其下是今日未完成与逾期计数、完成率、四张统计卡（未完成 / 进行中 / 已完成 / 逾期）、最近完成、最近回忆、进行中焦点、7 天完成趋势、即将到期，以及项目与分类 chips；所有数字可下钻到对应视图。
 3. **待办**是按时间排序的唯一列表，四个视角复用同一份数据：
-   - **列表**：已逾期 / 今天 / 明天 / 本周内 / 以后 / 无截止 分组，支持按时间、项目、分类、优先级、状态或不分组的折叠分组，搜索标题 / 分类 / 项目 / 备注；卡片展开备注与生命周期操作（完成 / 开始 / 重新打开 / 删除），**执行**把结构化提示填入当前会话。
+   - **列表**：已逾期 / 今天 / 明天 / 本周内 / 以后 / 无截止 分组；按时间分组时以左侧竖直时间轴排列——左列日期 / 时刻、中间带圆点的时间线、右侧卡片。支持按时间、项目、分类、优先级、状态或不分组的折叠分组，搜索标题 / 分类 / 项目 / 备注；卡片展开备注与生命周期操作（完成 / 开始 / 重新打开 / 删除），**执行**把待办原地标记为进行中，不会向会话输入框写入任何内容。
    - **日历**：月视图彩条采样 + 周视图七日条带与当日议程。
    - **甘特图**：今天前后若干周，进度条从创建到截止（完成后到完成日），逾期红段。
    - **报告**：周 / 月 / 年确定性摘要，按分类或项目收窄，保存为 `reports/<period>.md` 或交给 Agent 润色。
@@ -74,7 +74,7 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
   --input plugins.txt --output site/index.json --title "My DSH plugins"
 ```
 
-把整个 `site/` 目录（`index.json` 与 `icons/`）发布到任意静态站点，然后在 DSH 插件页 **Discover → Add index source** 填入 `index.json` 的 URL。版本来自 Git tag（`v1.9.1`、`1.9.1`、`@local/sidepanel@1.9.1` 三种写法均可）和默认分支上的 `package.json`；发布新版本时更新 `version` 并打 tag。不建索引也可以直接用 Git 地址安装。
+把整个 `site/` 目录（`index.json` 与 `icons/`）发布到任意静态站点，然后在 DSH 插件页 **Discover → Add index source** 填入 `index.json` 的 URL。版本来自 Git tag（`v1.10.0`、`1.10.0`、`@local/sidepanel@1.10.0` 三种写法均可）和默认分支上的 `package.json`；发布新版本时更新 `version` 并打 tag。不建索引也可以直接用 Git 地址安装。
 
 ## 配置
 
@@ -110,7 +110,8 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
 - 知识库按 `status=user` 读取文档，回忆与首页「最近回忆」按 `status=auto` 读取提炼条目——同一存储的两个过滤读。
 - 打开「我的 · 回忆」时轮询整理状态（运行中 2.5s、空闲 15s、模型不可用 30s），有待提炼对话会自动跑一轮。
 - 打开「我的 · 关于我」时判断 persona 是否过期并自动重写。
-- **执行** / **填入会话** 通过 `requestDraftInitialization(..., { whenDraftExists: 'append' })` 把提示追加进当前会话输入框，不覆盖用户草稿。
+- **执行**只把待办原地推进到进行中（已在进行中则给出提示），不向会话输入框填入任何内容；**填入会话** / **交给 Agent** / **让 Agent 帮我整理** 仍通过 `requestDraftInitialization(..., { whenDraftExists: 'append' })` 把提示追加进当前会话输入框，不覆盖用户草稿。
+- 首页输入框经 `POST /api/hub/todos/chat` 把一句话交给宿主模型：模型只返回 `{ reply, actions }`，其中 actions 仅允许 add / update，由 `todo-chat.js` 逐条校验后应用到待办存储。
 
 ## HTTP API
 
@@ -120,6 +121,7 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
 | --- | --- | --- |
 | GET / POST | `/todos` | 列表（`status` / `category` / `project` / `keyword`）与新建 |
 | PATCH / DELETE | `/todos/:id` | 更新与删除 |
+| POST | `/todos/chat` | 对话式待办：一句话解析为新增 / 修改并应用（模型不可用时 503） |
 | GET / POST | `/knowledge` | 列表（`q` / `tag` / `status=user\|auto`）与新建 |
 | GET | `/knowledge/search` | BM25 检索（标题、正文、标签） |
 | PATCH / DELETE | `/knowledge/:id` | 更新与删除 |
@@ -141,7 +143,7 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
 - API 只监听回环地址；数据不出本机，模型调用走宿主 `llm` 服务。
 - Markdown 阅读器只输出文本节点，从不使用 `innerHTML`；链接仅放行 `http(s)`，不执行脚本。
 - 导入的文件在浏览器内读取文本后经同一 API 保存，不上传到任何远端。
-- 模型提炼与关于我整理在未配置模型时返回 503 并在面板显示「模型服务不可用」，其余功能不受影响。
+- 模型提炼、关于我整理与对话式待办在未配置模型时返回 503 并在面板显示「模型服务不可用」，其余功能不受影响。
 
 ## 目录结构
 
@@ -149,6 +151,7 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
 index.js            # Host：回环 API、Agent 工具、整理与提炼调度
 todo-store.js       # 待办存储（todos.json 原子写 + TODO.md 镜像）
 todo-api.js         # /api/hub 路由
+todo-chat.js        # 首页对话式待办（把一句话解析成新增 / 修改并校验应用）
 knowledge-store.js  # 文档与提炼记忆（status: user | auto）
 hub-tools.js        # 10 个知识库 / 会话 / 报告 / persona 工具
 session-bridge.js   # 会话读取桥（宿主服务可用时）
@@ -168,7 +171,7 @@ tests/              # SSR / smoke / preview / 浏览器复现（不随包发布�
 ## 测试
 
 ```bash
-node tests/smoke.mjs        # Host 半端：存储、生命周期、知识库、persona、模型桥、提炼、回环 API
+node tests/smoke.mjs        # Host 半端：存储、生命周期、知识库、persona、模型桥、提炼、对话式待办、回环 API
 node tests/render.mjs       # 全部视图的 SSR 渲染断言（React 缺失时跳过）
 node tests/preview.mjs && node tests/serve.mjs   # http://127.0.0.1:4173/ 面板预览
 node tests/shot.mjs         # Playwright 截图到 tests/shots/
@@ -178,7 +181,7 @@ node tests/hub-standin.mjs && node tests/browser-repro.mjs   # 真实浏览器�
 ## 已知限制
 
 - 知识库只收 Markdown / 纯文本；PDF、DOCX、XLSX、PPTX 的解析与 Wiki 化属于「资料空间」类插件，二者可并存。
-- 待办没有面板内新建表单（通过对话让 Agent 创建）；知识库有新建与导入。
+- 待办没有传统表单；首页提供对话式输入框添加或修改待办，也可以在会话里让 Agent 创建。
 - 提炼与关于我整理需要可用模型；模型服务不可用时相关视图显示明确降级状态。
 - 面板与宿主经回环 HTTP 通信；浏览器 profile 与桌面 profile 共享 vault，但各自绑定自己的端口。
 

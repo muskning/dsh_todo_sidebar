@@ -16,6 +16,7 @@ import { createSessionSource } from './session-source.js'
 import { createLlmBridge } from './llm-bridge.js'
 import { createMemoryDistiller } from './extract.js'
 import { createPersonaAuto } from './persona-auto.js'
+import { createTodoChat } from './todo-chat.js'
 import { createHubApi } from './todo-api.js'
 import { registerExtraTools } from './hub-tools.js'
 
@@ -143,9 +144,7 @@ function registerTools(ctx, store) {
     description:
       'Update one personal todo: mark it in progress (status "in_progress"), done ("done"), reopen it ("pending"), '
       + 'cancel it ("canceled"), or change its title, due time, priority, project, or notes. Match the item by exact id '
-      + 'first, else by an unambiguous title keyword. When a conversation starts from the sidebar 执行 button, the prompt '
-      + 'carries the todo id: set that item to in_progress before working and to done when finished; if blocked, keep it '
-      + 'in_progress and explain why.',
+      + 'first, else by an unambiguous title keyword.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -204,7 +203,8 @@ export function apply(ctx, config = {}) {
   const llm = createLlmBridge(ctx, typeof config.llm === 'object' && config.llm !== null ? config.llm : {})
   const memories = createMemoryDistiller({ knowledge, llm, source, vaultDir, logger: ctx.logger })
   const persona = createPersonaAuto({ knowledge, store, llm, logger: ctx.logger })
-  const api = createHubApi({ store, knowledge, sessions, memories, persona, port, logger: ctx.logger })
+  const chat = createTodoChat({ store, llm, logger: ctx.logger })
+  const api = createHubApi({ store, knowledge, sessions, memories, persona, chat, port, logger: ctx.logger })
 
   ctx.effect(() => {
     let closed = false

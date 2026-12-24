@@ -101,6 +101,39 @@ if (scenario === 'knowledge' && mode === 'copy') {
   await page.waitForTimeout(500)
   console.log(`clipboard: ${(await page.evaluate(() => navigator.clipboard.readText())).slice(0, 40)}`)
 }
+/* `chat` drives the home input: one add turn, one update turn, then opens the todo list. */
+if (scenario === 'home' && mode === 'chat') {
+  const input = page.locator('.tsw-chat-input')
+  await input.fill('提醒我明天下午三点交周报')
+  await input.press('Enter')
+  await page.waitForTimeout(2200)
+  await input.fill('把第一条改成高优先级')
+  await input.press('Enter')
+  await page.waitForTimeout(2200)
+  const chatLog = await page.locator('.tsw-chat-msg').allTextContents()
+  console.log(`chat log: ${JSON.stringify(chatLog)}`)
+  await page.screenshot({ path: join(here, 'shots', 'browser-repro-chat-home.png') })
+  await page.click('.tsw-tabs button:has-text("待办")')
+  await page.waitForTimeout(900)
+}
+/* `exec` clicks 执行 on a pending card and expects no composer injection. */
+if (scenario === 'tasks' && mode === 'exec') {
+  const run = page.locator('.tsw-card[data-status="pending"] .tsw-run').first()
+  const before = await page.evaluate(() => ({
+    calls: window.__DRAFT_CALLS__.length,
+    inProgress: document.querySelectorAll('.tsw-card[data-status="in_progress"]').length,
+  }))
+  await run.click()
+  await page.waitForTimeout(1400)
+  const after = await page.evaluate(() => ({
+    calls: window.__DRAFT_CALLS__.length,
+    inProgress: document.querySelectorAll('.tsw-card[data-status="in_progress"]').length,
+    notice: document.querySelector('.tsw-notice')?.textContent ?? '',
+    timeline: document.querySelectorAll('.tsw-tl-item').length,
+    when: [...document.querySelectorAll('.tsw-tl-when')].slice(0, 3).map(node => node.textContent),
+  }))
+  console.log(`exec before: ${JSON.stringify(before)} after: ${JSON.stringify(after)}`)
+}
 const shotName = [scenario, mode].filter(value => value !== '').join('-')
 const shot = join(here, 'shots', shotName === '' ? 'browser-repro.png' : `browser-repro-${shotName}.png`)
 await page.screenshot({ path: shot })
@@ -108,9 +141,11 @@ const title = await page.title()
 const rootLength = await page.evaluate(() => document.getElementById('root')?.innerHTML.length ?? -1)
 const crash = await page.evaluate(() => document.getElementById('crash')?.textContent ?? '')
 const logs = await page.evaluate(() => window.__LOGS__ ?? [])
+const draftCalls = await page.evaluate(() => window.__DRAFT_CALLS__ ?? [])
 console.log(`page title: ${title}`)
 console.log(`root html length: ${rootLength}`)
 console.log(`crash: ${crash === '' ? '(none)' : crash}`)
+console.log(`composer draft calls: ${draftCalls.length}`)
 console.log('--- console ---')
 for (const line of console_lines) console.log(line)
 console.log('--- page logs ---')

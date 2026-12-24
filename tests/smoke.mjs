@@ -15,6 +15,7 @@ import { createHubApi } from '../todo-api.js'
 import { createLlmBridge, parseJsonLoosely } from '../llm-bridge.js'
 import { createMemoryDistiller } from '../extract.js'
 import { createPersonaAuto } from '../persona-auto.js'
+import { createTodoChat } from '../todo-chat.js'
 
 let failures = 0
 function check(label, ok, detail) {
@@ -327,6 +328,81 @@ const degradedStatus = await (await fetch(`${base}/memories/status`)).json()
 check('api memories degrade', degradedStatus.ok === true && degradedStatus.available === false, JSON.stringify(degradedStatus))
 check('api memories run unconfigured is 503', (await fetch(`${base}/memories/run`, { method: 'POST' })).status === 503)
 check('api persona refresh unconfigured is 503', (await fetch(`${base}/persona/refresh`, { method: 'POST' })).status === 503)
+check('api todos chat unconfigured is 503', (await fetch(`${base}/todos/chat`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ message: 'hi' }),
+})).status === 503)
+
+/* --------------------------- conversational todos --------------------------- */
+
+const chatTarget = await store.add({ title: '聊天要改的待办', priority: 'normal' })
+let chatAvailable = true
+let chatAnswer = { reply: '', actions: [] }
+const chatCalls = []
+const chatLlm = {
+  available: () => chatAvailable,
+  currentRoute: () => ({ provider: 'fake', model: 'fake-model' }),
+  completeJson: async (options) => {
+    chatCalls.push(options)
+    if (typeof chatAnswer === 'function') return chatAnswer(options)
+    return chatAnswer
+  },
+}
+const chat = createTodoChat({ store, llm: chatLlm, now: () => Date.parse('2026-12-24T10:00:00+08:00') })
+const chatApi = createHubApi({ store, knowledge, chat, port: 38951 })
+const chatPort = await chatApi.start()
+const chatBase = `http://127.0.0.1:${chatPort}/api/hub`
+const postChat = (body) => fetch(`${chatBase}/todos/chat`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+check('api chat rejects empty message', (await postChat({ message: '   ' })).status === 400)
+
+chatAnswer = {
+  reply: '已添加「交周报」并把「聊天要改的待办」标为高优先级',
+  actions: [
+    { op: 'add', title: '交周报', dueAt: '2026-12-25T15:00:00+08:00', priority: 'high', category: '工作', project: '周会', notes: '发给组长' },
+    { op: 'update', id: chatTarget.id, priority: 'high', dueAt: '2026-12-26T09:00:00+08:00' },
+  ],
+}
+const chatReply = await (await postChat({
+  message: '明天下午三点提醒我交周报，把聊天要改的待办改到周六上午九点并标为高优先级',
+  history: [{ role: 'assistant', text: '你好' }, { role: 'system', text: 'ignore' }],
+  lang: 'zh',
+})).json()
+check('api chat add and update', chatReply.ok === true && chatReply.reply.includes('交周报') && chatReply.actions.length === 2 && chatReply.actions[0].op === 'add' && chatReply.actions[1].op === 'update' && chatReply.failures.length === 0, JSON.stringify(chatReply))
+const chatAdded = (await store.list({ status: 'all', keyword: '交周报' }))[0]
+check('api chat action applied to store', chatAdded?.priority === 'high' && chatAdded?.category === '工作' && chatAdded?.project === '周会' && chatAdded?.notes === '发给组长' && chatAdded?.dueAt === new Date('2026-12-25T15:00:00+08:00').toISOString(), JSON.stringify(chatAdded))
+const chatUpdated = (await store.list({ status: 'all', keyword: '聊天要改的待办' }))[0]
+check('api chat update applied', chatUpdated?.priority === 'high' && chatUpdated?.dueAt === new Date('2026-12-26T09:00:00+08:00').toISOString(), JSON.stringify(chatUpdated))
+const chatPrompt = JSON.parse(chatCalls[0].user)
+check('api chat prompt carries clock todos and message', chatCalls[0].task === 'todo-sidebar-chat' && chatCalls[0].system.includes('只输出 JSON') && chatPrompt.now.startsWith('2026-12-24T10:00:00') && chatPrompt.timezone.startsWith('UTC') && chatPrompt.message.includes('交周报') && chatPrompt.todos.some(item => item.id === chatTarget.id), JSON.stringify({ now: chatPrompt.now, todos: chatPrompt.todos.length }))
+check('api chat history filters roles', chatPrompt.history.length === 1 && chatPrompt.history[0].role === 'assistant', JSON.stringify(chatPrompt.history))
+
+chatAnswer = {
+  reply: '',
+  actions: [
+    { op: 'update', id: 'todo-missing', priority: 'low' },
+    { op: 'add', title: '部分生效的待办' },
+    { op: 'delete', id: chatTarget.id },
+  ],
+}
+const partial = await (await postChat({ message: '加一个部分生效的待办' })).json()
+check('api chat isolates bad actions', partial.ok === true && partial.actions.length === 1 && partial.actions[0].op === 'add' && partial.failures.length === 2 && partial.reply.includes('部分生效的待办'), JSON.stringify(partial))
+check('api chat keeps store intact on bad actions', (await store.list({ status: 'all', keyword: '聊天要改的待办' })).length === 1)
+
+chatAnswer = () => { throw new Error('bad json') }
+const badAnswer = await postChat({ message: '会解析失败的请求' })
+const badAnswerBody = await badAnswer.json()
+check('api chat malformed model answer is 500', badAnswer.status === 500 && badAnswerBody.ok === false && badAnswerBody.error.includes('could not parse'), JSON.stringify(badAnswerBody))
+
+chatAvailable = false
+const unavailableAnswer = await postChat({ message: '模型没挂载' })
+const unavailableBody = await unavailableAnswer.json()
+check('api chat unavailable is 503', unavailableAnswer.status === 503 && unavailableBody.unavailable === true, JSON.stringify(unavailableBody))
+await chatApi.close()
 
 await api.close()
 await fs.rm(root, { recursive: true, force: true })

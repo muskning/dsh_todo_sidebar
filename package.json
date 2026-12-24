@@ -1,7 +1,7 @@
 {
   "name": "@local/sidepanel",
-  "version": "1.9.1",
-  "description": "Personal hub sidebar: a phone-style bottom-tab archive (a home overview, todos with list/calendar/gantt/reports, a knowledge base of documents you write, import, and read, and me with distilled cross-conversation recall and the auto-organized about-me persona), plus thirteen agent tools",
+  "version": "1.10.0",
+  "description": "Personal hub sidebar: a phone-style bottom-tab archive (a home overview with a conversational input that adds or updates todos, todos with a timeline list plus calendar/gantt/reports, a knowledge base of documents you write, import, and read, and me with distilled cross-conversation recall and the auto-organized about-me persona), plus thirteen agent tools",
   "license": "MIT",
   "author": "baodongning <baodongning@qq.com>",
   "homepage": "https://github.com/muskning/dsh_todo_sidebar#readme",
@@ -22,7 +22,7 @@
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
-  "files": ["index.js", "client.js", "todo-store.js", "todo-api.js", "knowledge-store.js", "session-bridge.js", "session-source.js", "llm-bridge.js", "extract.js", "persona-auto.js", "report.js", "hub-tools.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg", "README.md", "LICENSE"],
+  "files": ["index.js", "client.js", "todo-store.js", "todo-api.js", "todo-chat.js", "knowledge-store.js", "session-bridge.js", "session-source.js", "llm-bridge.js", "extract.js", "persona-auto.js", "report.js", "hub-tools.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg", "README.md", "LICENSE"],
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": {

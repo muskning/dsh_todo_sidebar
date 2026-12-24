@@ -27,6 +27,9 @@ if (definition === undefined) throw new Error('client.js did not register a modu
 
 const dictionaries = {}
 let Seat = null
+// Every call the panel makes into the composer draft, so tests can prove nothing is injected.
+const draftCalls = []
+window.__DRAFT_CALLS__ = draftCalls
 const ctx = {
   effect(fn) {
     return fn()
@@ -40,7 +43,23 @@ const ctx = {
       return () => {}
     },
   },
-  sessions: { binding: () => null },
+  sessions: {
+    binding: (sessionId) => ({
+      sessionId,
+      ctx: {
+        get: (name) => (name === 'conversation'
+          ? {
+            input: {
+              requestDraftInitialization: (_binding, options) => {
+                draftCalls.push(options)
+                return true
+              },
+            },
+          }
+          : undefined),
+      },
+    }),
+  },
   locale: {
     register(namespace, dicts) {
       dictionaries[namespace] = dicts

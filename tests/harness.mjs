@@ -271,9 +271,9 @@ export function loadPanel(React, view, groupBy, expandedId, calMode, collapsedGr
 }
 
 export const VIEWS = [
-  ['home', 'time', ['今天', '近 7 天完成', '即将到期', '最近完成', '最近回忆', '待办', '我的', 'tsw-tab']],
-  ['tasks', 'time', ['按时间', '已逾期', '逾期的高优先级任务', 'tsw-group-chevron']],
-  ['tasks', 'project', ['按项目', '未分组']],
+  ['home', 'time', ['今天', '近 7 天完成', '即将到期', '最近完成', '最近回忆', '待办', '我的', 'tsw-tab', 'class="tsw-chat-input"', 'class="tsw-chat-send"', '对话式待办']],
+  ['tasks', 'time', ['按时间', '已逾期', '逾期的高优先级任务', 'tsw-group-chevron', 'class="tsw-timeline"', 'class="tsw-tl-item"', 'class="tsw-tl-when"', 'class="tsw-tl-date"', 'class="tsw-tl-clock"', 'class="tsw-tl-dot"', 'class="tsw-tl-rail"', 'class="tsw-tl-card"']],
+  ['tasks', 'project', ['按项目', '未分组', '!class="tsw-timeline"']],
   ['tasks', 'category', ['按分类', '未分类']],
   ['tasks', 'time', ['tsw-cal-event', '今天'], undefined, { taskMode: 'calendar' }],
   ['tasks', 'time', ['tsw-week-strip', 'tsw-week-day'], 'week', { taskMode: 'calendar' }],

@@ -135,7 +135,7 @@ function textParam(value) {
  * taken (several dsh surfaces may run at once); the resolved port is what the
  * panel discovers. `close()` is idempotent.
  */
-export function createHubApi({ store, knowledge, sessions, memories, persona, port = 37891, portSpan = 10, logger }) {
+export function createHubApi({ store, knowledge, sessions, memories, persona, chat, port = 37891, portSpan = 10, logger }) {
   let server = null
   let activePort = null
   let disabled = false
@@ -191,6 +191,21 @@ export function createHubApi({ store, knowledge, sessions, memories, persona, po
       const body = await readJsonBody(req)
       const todo = await store.add(body)
       sendJson(res, 201, { ok: true, todo, counts: await store.counts() })
+      return
+    }
+
+    if (req.method === 'POST' && route === '/api/hub/todos/chat') {
+      if (chat === undefined) {
+        sendJson(res, 503, { ok: false, error: 'the conversational todo assistant is not configured', unavailable: true })
+        return
+      }
+      const body = await readJsonBody(req)
+      const result = await chat.chat({
+        message: body?.message,
+        history: body?.history,
+        lang: body?.lang === 'en' ? 'en' : 'zh',
+      })
+      sendJson(res, 200, { ok: true, ...result })
       return
     }
 
