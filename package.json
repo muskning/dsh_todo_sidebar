@@ -1,7 +1,7 @@
 {
   "name": "@local/sidepanel",
   "version": "1.10.0",
-  "description": "Personal hub sidebar: a phone-style bottom-tab archive (a home overview with a conversational input that adds or updates todos, todos sharing that input with a density timeline list plus calendar/gantt/reports, a knowledge base of documents you write, import, and read, and me with distilled cross-conversation recall and the auto-organized about-me persona), plus thirteen agent tools",
+  "description": "Personal hub sidebar: a phone-style bottom-tab archive (a home overview with a conversational input that adds or updates todos, todos sharing that input with per-todo adjustments typed in an expanded card (such as postpone 2 days) plus a density timeline list, calendar, gantt, and reports, a knowledge base of documents you write, import, and read, and me with distilled cross-conversation recall and the auto-organized about-me persona), plus thirteen agent tools",
   "license": "MIT",
   "author": "baodongning <baodongning@qq.com>",
   "homepage": "https://github.com/muskning/dsh_todo_sidebar#readme",
@@ -13,7 +13,7 @@
   "icon": "./icon.svg",
   "type": "module",
   "main": "./index.js",
-  "engines": { "dsh": "^0.3.0-rc.4" },
+  "engines": { "dsh": ">=0.3.0-rc.4 <0.5.0-0" },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -22,7 +22,7 @@
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
-  "files": ["index.js", "client.js", "todo-store.js", "todo-api.js", "todo-chat.js", "todo-import.js", "knowledge-store.js", "session-bridge.js", "session-source.js", "llm-bridge.js", "extract.js", "persona-auto.js", "report.js", "hub-tools.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg", "README.md", "LICENSE"],
+  "files": ["index.js", "client.js", "todo-store.js", "todo-api.js", "todo-chat.js", "todo-import.js", "todo-adjust.js", "knowledge-store.js", "session-bridge.js", "session-source.js", "llm-bridge.js", "extract.js", "persona-auto.js", "report.js", "hub-tools.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg", "README.md", "LICENSE"],
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": {

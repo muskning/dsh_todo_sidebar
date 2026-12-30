@@ -91,7 +91,7 @@ function titleKey(title) {
 
 /* ------------------------------ priority words ------------------------------ */
 
-function normalizePriorityValue(value) {
+export function normalizePriorityValue(value) {
   if (value === undefined || value === null) return null
   const raw = String(value).trim().toLowerCase()
   if (raw === '') return null
@@ -166,7 +166,7 @@ function consumeDueSuffix(text) {
  * Returns `{ iso, length }` or null; `length` is what the expression consumed
  * from `text` (including leading whitespace).
  */
-function matchDueAt(text, nowDate) {
+export function matchDueAt(text, nowDate) {
   const trimmed = text.replace(/^\s+/, '')
   const lead = text.length - trimmed.length
   if (trimmed === '') return null

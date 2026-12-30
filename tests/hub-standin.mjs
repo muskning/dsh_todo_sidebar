@@ -19,6 +19,7 @@ import { createMemoryDistiller } from '../extract.js'
 import { createPersonaAuto } from '../persona-auto.js'
 import { createTodoChat } from '../todo-chat.js'
 import { createTodoImporter } from '../todo-import.js'
+import { createTodoAdjuster } from '../todo-adjust.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const vault = process.env.STANDIN_VAULT ?? path.join(here, '.standin-vault')
@@ -85,6 +86,17 @@ const fakeLlm = {
       }
       return { reply: '可以直接说「提醒我…」来添加待办，或「把某条改成高优先级」', actions: [] }
     }
+    if (task === 'todo-sidebar-adjust') {
+      const payload = JSON.parse(user)
+      const message = String(payload.message ?? '')
+      const todo = payload.todo ?? {}
+      if (message.includes('周末') && typeof todo.title === 'string') {
+        const due = new Date(Date.now() + 2 * 86400000)
+        due.setHours(9, 0, 0, 0)
+        return { reply: `已把「${todo.title}」改到周末`, patch: { dueAt: due.toISOString() } }
+      }
+      return { reply: '没太理解这条调整', patch: {} }
+    }
     return {
       memories: [
         { title: '记忆改为跨对话提炼', body: '记忆页以提炼出的条目为主，原始对话只作为下钻来源。', tags: ['设计'], reason: '用户取舍' },
@@ -129,7 +141,8 @@ const memories = createMemoryDistiller({ knowledge, llm: fakeLlm, source, vaultD
 const persona = createPersonaAuto({ knowledge, store, llm: fakeLlm })
 const chat = createTodoChat({ store, llm: fakeLlm })
 const importer = createTodoImporter({ store, llm: fakeLlm })
-const api = createHubApi({ store, knowledge, sessions, memories, persona, chat, importer, port })
+const adjuster = createTodoAdjuster({ store, llm: fakeLlm })
+const api = createHubApi({ store, knowledge, sessions, memories, persona, chat, importer, adjuster, port })
 const bound = await api.start()
 console.log(`standin hub http://127.0.0.1:${bound}/api/hub`)
 

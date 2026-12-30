@@ -240,6 +240,41 @@ if (scenario === 'tasks' && mode === 'import') {
   }))
   console.log(`tasks import: notice=${JSON.stringify(notice)} ${JSON.stringify(imported)}`)
 }
+/* `adjust` expands a card and types one local instruction (延后2天) and one model-fallback instruction (改到周末). */
+if (scenario === 'tasks' && mode === 'adjust') {
+  const readCard = () => page.evaluate(() => {
+    const card = document.querySelector('.tsw-card[data-open="true"]')
+    const feedback = card?.querySelector('.tsw-adjust-feedback')
+    const field = card?.querySelector('.tsw-adjust-input')
+    const notice = document.querySelector('.tsw-notice')
+    return {
+      open: card !== null,
+      title: card?.querySelector('.tsw-card-title')?.textContent ?? '',
+      meta: card?.querySelector('.tsw-card-meta')?.textContent ?? '',
+      placeholder: field?.getAttribute('placeholder') ?? '',
+      draft: field?.value ?? '',
+      saveLabel: card?.querySelector('.tsw-adjust-send')?.textContent ?? '',
+      feedback: feedback?.textContent ?? '',
+      feedbackOk: feedback?.getAttribute('data-ok') ?? '',
+      noticeKind: notice?.getAttribute('data-kind') ?? '',
+      notice: notice?.textContent ?? '',
+      draftsInjected: window.__DRAFT_CALLS__.length,
+    }
+  })
+  await page.click('.tsw-card:has-text("把记忆页改成跨对话提炼") .tsw-card-main')
+  await page.waitForTimeout(400)
+  const before = await readCard()
+  const input = page.locator('.tsw-adjust-input')
+  await input.fill('延后2天')
+  await input.press('Enter')
+  await page.waitForTimeout(1800)
+  const local = await readCard()
+  await input.fill('改到周末')
+  await input.press('Enter')
+  await page.waitForTimeout(1800)
+  const model = await readCard()
+  console.log(`tasks adjust: before=${JSON.stringify(before)} local=${JSON.stringify(local)} model=${JSON.stringify(model)}`)
+}
 const shotName = [scenario, mode].filter(value => value !== '').join('-')
 const shot = join(here, 'shots', shotName === '' ? 'browser-repro.png' : `browser-repro-${shotName}.png`)
 await page.screenshot({ path: shot })

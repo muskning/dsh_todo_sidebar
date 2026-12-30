@@ -18,6 +18,7 @@ import { createMemoryDistiller } from './extract.js'
 import { createPersonaAuto } from './persona-auto.js'
 import { createTodoChat } from './todo-chat.js'
 import { createTodoImporter } from './todo-import.js'
+import { createTodoAdjuster } from './todo-adjust.js'
 import { createHubApi } from './todo-api.js'
 import { registerExtraTools } from './hub-tools.js'
 
@@ -206,7 +207,8 @@ export function apply(ctx, config = {}) {
   const persona = createPersonaAuto({ knowledge, store, llm, logger: ctx.logger })
   const chat = createTodoChat({ store, llm, logger: ctx.logger })
   const importer = createTodoImporter({ store, llm, logger: ctx.logger })
-  const api = createHubApi({ store, knowledge, sessions, memories, persona, chat, importer, port, logger: ctx.logger })
+  const adjuster = createTodoAdjuster({ store, llm, logger: ctx.logger })
+  const api = createHubApi({ store, knowledge, sessions, memories, persona, chat, importer, adjuster, port, logger: ctx.logger })
 
   ctx.effect(() => {
     let closed = false

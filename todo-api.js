@@ -137,7 +137,7 @@ function textParam(value) {
  * taken (several dsh surfaces may run at once); the resolved port is what the
  * panel discovers. `close()` is idempotent.
  */
-export function createHubApi({ store, knowledge, sessions, memories, persona, chat, importer, port = 37891, portSpan = 10, logger }) {
+export function createHubApi({ store, knowledge, sessions, memories, persona, chat, importer, adjuster, port = 37891, portSpan = 10, logger }) {
   let server = null
   let activePort = null
   let disabled = false
@@ -218,6 +218,21 @@ export function createHubApi({ store, knowledge, sessions, memories, persona, ch
       }
       const body = await readJsonBody(req, MAX_IMPORT_BODY_BYTES)
       const result = await importer.importFiles(body?.files, { lang: body?.lang === 'en' ? 'en' : 'zh' })
+      sendJson(res, 200, result)
+      return
+    }
+
+    const adjustMatch = /^\/api\/hub\/todos\/([^/]+)\/adjust$/.exec(route)
+    if (req.method === 'POST' && adjustMatch !== null) {
+      if (adjuster === undefined) {
+        sendJson(res, 503, { ok: false, error: 'the todo adjuster is not configured', unavailable: true })
+        return
+      }
+      const body = await readJsonBody(req)
+      const result = await adjuster.adjust(decodeURIComponent(adjustMatch[1]), {
+        message: body?.message,
+        lang: body?.lang === 'en' ? 'en' : 'zh',
+      })
       sendJson(res, 200, result)
       return
     }

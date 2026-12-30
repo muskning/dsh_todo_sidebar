@@ -82,7 +82,7 @@ window.__ModuleLoader__.load({
       zh: {
         'type.label': '个人中心',
         'guide.title': '个人中心',
-        'guide.description': '个人档案中心：首页概览与对话式待办，待办（带时段密度的时间轴列表/日历/甘特/报告，同样支持对话式添改与导入文件提取），知识库（自己管理的文档知识），我的（提炼出的回忆/关于我）',
+        'guide.description': '个人档案中心：首页概览与对话式待办，待办（带时段密度的时间轴列表/日历/甘特/报告，同样支持对话式添改与导入文件提取，点开卡片可输入单条调整如延后2天），知识库（自己管理的文档知识），我的（提炼出的回忆/关于我）',
         'panel.title': '个人中心',
         'badge': '{count} 未完成',
         'badge.title': '未完成 {active} · 进行中 {inProgress} · 已完成 {done} · 逾期 {overdue}',
@@ -155,6 +155,11 @@ window.__ModuleLoader__.load({
         'todo.import': '导入',
         'todo.importTitle': '从 Markdown / TXT / CSV / JSON 文件提取待办',
         'todo.importBusy': '导入中…',
+        'todo.adjustPlaceholder': '输入调整，如：延后2天',
+        'todo.adjustSend': '应用',
+        'todo.adjustBusy': '处理中…',
+        'todo.adjustDone': '已应用调整',
+        'todo.adjustHint': '没太理解这条调整，可以试试「延后2天」「改到周五」「标为高优先级」',
         'calendar.prev': '上一月',
         'calendar.next': '下一月',
         'calendar.prevWeek': '上一周',
@@ -306,7 +311,7 @@ window.__ModuleLoader__.load({
       en: {
         'type.label': 'Personal hub',
         'guide.title': 'Personal hub',
-        'guide.description': 'A personal archive: a home dashboard with a conversational todo input, todos (the same conversational input plus a density timeline list, calendar, gantt, reports, and file import), a knowledge base of documents you manage, and me (distilled recall and about me)',
+        'guide.description': 'A personal archive: a home dashboard with a conversational todo input, todos (the same conversational input plus a density timeline list, calendar, gantt, reports, file import, and per-todo adjustments typed in an expanded card), a knowledge base of documents you manage, and me (distilled recall and about me)',
         'panel.title': 'Personal hub',
         'badge': '{count} open',
         'badge.title': 'Open {active} · In progress {inProgress} · Done {done} · Overdue {overdue}',
@@ -379,6 +384,11 @@ window.__ModuleLoader__.load({
         'todo.import': 'Import',
         'todo.importTitle': 'Extract todos from Markdown / TXT / CSV / JSON files',
         'todo.importBusy': 'Importing…',
+        'todo.adjustPlaceholder': 'Adjust, e.g. postpone 2 days',
+        'todo.adjustSend': 'Apply',
+        'todo.adjustBusy': 'Working…',
+        'todo.adjustDone': 'Adjustment applied',
+        'todo.adjustHint': 'Did not understand that adjustment; try "postpone 2 days", "move to Friday", or "high priority"',
         'calendar.prev': 'Previous month',
         'calendar.next': 'Next month',
         'calendar.prevWeek': 'Previous week',
@@ -677,6 +687,15 @@ window.__ModuleLoader__.load({
 .tsw-card-detail { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
 .tsw-detail-notes { font-size: 12px; color: var(--dsw-alias-label-secondary); word-break: break-word; white-space: pre-wrap; }
 .tsw-detail-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.tsw-adjust-form { display: flex; gap: 6px; align-items: center; }
+.tsw-adjust-input { flex: 1 1 auto; min-width: 0; padding: 5px 8px; color: var(--dsw-alias-label-primary); font: inherit; font-size: 11.5px; background: transparent; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 8px; outline: none; }
+.tsw-adjust-input:focus { border-color: var(--dsw-alias-state-business-primary); }
+.tsw-adjust-input::placeholder { color: var(--dsw-alias-label-dimmed); }
+.tsw-adjust-send { flex: none; padding: 5px 10px; color: var(--dsw-alias-bg-layer-1); font: inherit; font-size: 11.5px; font-weight: 500; white-space: nowrap; cursor: pointer; background: var(--dsw-alias-state-business-primary); border: 0; border-radius: 8px; }
+.tsw-adjust-send:disabled { cursor: default; opacity: 0.45; }
+.tsw-adjust-feedback { padding: 5px 8px; font-size: 11.5px; line-height: 1.5; word-break: break-word; border-radius: 7px; }
+.tsw-adjust-feedback[data-ok="true"] { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }
+.tsw-adjust-feedback[data-ok="false"] { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); }
 .tsw-ghost { padding: 3px 9px; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; white-space: nowrap; cursor: pointer; background: transparent; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: 7px; }
 .tsw-ghost:not(:disabled):hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l4); }
 .tsw-ghost:disabled { cursor: default; opacity: 0.45; }
@@ -980,11 +999,16 @@ window.__ModuleLoader__.load({
       const [chatBusy, setChatBusy] = React.useState(false)
       // File import on the todos toolbar; appended last to keep the harness state slots stable.
       const [importBusy, setImportBusy] = React.useState(false)
+      // Single-todo adjustment input inside the expanded card; appended last to keep the harness state slots stable.
+      const [adjustDraft, setAdjustDraft] = React.useState('')
+      const [adjustBusy, setAdjustBusy] = React.useState(false)
+      const [adjustFeedback, setAdjustFeedback] = React.useState(null)
       const infoRef = React.useRef(null)
       const memoryAutoKicked = React.useRef(false)
       const personaAutoInFlight = React.useRef(false)
       const noticeTimer = React.useRef(null)
       const chatSeq = React.useRef(0)
+      const adjustSeq = React.useRef(0)
 
       const showNotice = React.useCallback((kind, text) => {
         setNotice({ kind, text })
@@ -1288,6 +1312,44 @@ window.__ModuleLoader__.load({
         } finally {
           setImportBusy(false)
         }
+      }
+
+      /** One adjustment instruction for the expanded card: the host parses it, patches that todo, and the list reloads. */
+      const submitAdjust = (item) => {
+        const message = adjustDraft.trim()
+        if (message === '' || adjustBusy) return
+        const seq = ++adjustSeq.current
+        setAdjustFeedback(null)
+        setAdjustBusy(true)
+        void request(`/todos/${encodeURIComponent(item.id)}/adjust`, {
+          method: 'POST',
+          body: JSON.stringify({ message, lang: reportLang() }),
+        }).then((data) => {
+          refresh()
+          if (seq !== adjustSeq.current) return
+          const applied = data?.applied === true
+          const reply = typeof data?.reply === 'string' && data.reply.trim() !== ''
+            ? data.reply.trim()
+            : applied ? t('todo.adjustDone') : t('todo.adjustHint')
+          setAdjustFeedback({ id: item.id, ok: applied, text: reply })
+          if (applied) {
+            setAdjustDraft('')
+            showNotice('ok', reply)
+          } else {
+            showNotice('error', reply)
+          }
+        }).catch((error) => {
+          if (error?.code === 'offline') {
+            setPhase('offline')
+            return
+          }
+          if (seq !== adjustSeq.current) return
+          const text = t('notice.failed', { error: error?.message ?? String(error) })
+          setAdjustFeedback({ id: item.id, ok: false, text })
+          showNotice('error', text)
+        }).finally(() => {
+          if (seq === adjustSeq.current) setAdjustBusy(false)
+        })
       }
 
       /** One mutating call: guard the offline case and reload the list afterwards. */
@@ -1948,7 +2010,13 @@ window.__ModuleLoader__.load({
         if (item.priority === 'high') meta.push(h('span', { key: 'prio', className: 'tsw-late' }, t('priority.high')))
         else if (item.priority === 'low') meta.push(h('span', { key: 'prio', className: 'tsw-low' }, t('priority.low')))
 
-        const toggle = () => setExpandedId(open ? null : item.id)
+        const toggle = () => {
+          adjustSeq.current += 1
+          setAdjustDraft('')
+          setAdjustBusy(false)
+          setAdjustFeedback(null)
+          setExpandedId(open ? null : item.id)
+        }
         const secondary = []
         if (!done && !canceled) {
           secondary.push(h('button', {
@@ -1988,6 +2056,30 @@ window.__ModuleLoader__.load({
           ),
           open ? h('div', { className: 'tsw-card-detail' },
             typeof item.notes === 'string' && item.notes !== '' ? h('div', { className: 'tsw-detail-notes' }, item.notes) : null,
+            h('form', {
+              className: 'tsw-adjust-form',
+              onSubmit: (event) => {
+                event.preventDefault()
+                submitAdjust(item)
+              },
+            },
+              h('input', {
+                className: 'tsw-adjust-input',
+                type: 'text',
+                value: adjustDraft,
+                placeholder: t('todo.adjustPlaceholder'),
+                'aria-label': t('todo.adjustPlaceholder'),
+                disabled: adjustBusy,
+                onChange: (event) => setAdjustDraft(event.target.value),
+              }),
+              h('button', {
+                type: 'submit',
+                className: 'tsw-adjust-send',
+                disabled: adjustBusy || adjustDraft.trim() === '',
+              }, adjustBusy ? t('todo.adjustBusy') : t('todo.adjustSend'))),
+            adjustFeedback !== null && adjustFeedback.id === item.id
+              ? h('div', { className: 'tsw-adjust-feedback', 'data-ok': String(adjustFeedback.ok) }, adjustFeedback.text)
+              : null,
             h('div', { className: 'tsw-detail-actions' }, ...secondary),
           ) : null,
         )

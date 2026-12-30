@@ -9,7 +9,7 @@
 import { promises as fs } from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { TodoInputError, TodoStore, formatLocal } from '../todo-store.js'
+import { TodoInputError, TodoNotFoundError, TodoStore, formatLocal } from '../todo-store.js'
 import { KnowledgeStore } from '../knowledge-store.js'
 import { createHubApi } from '../todo-api.js'
 import { createLlmBridge, parseJsonLoosely } from '../llm-bridge.js'
@@ -17,6 +17,7 @@ import { createMemoryDistiller } from '../extract.js'
 import { createPersonaAuto } from '../persona-auto.js'
 import { createTodoChat } from '../todo-chat.js'
 import { createTodoImporter, extractTodosFromFile } from '../todo-import.js'
+import { createTodoAdjuster } from '../todo-adjust.js'
 
 let failures = 0
 function check(label, ok, detail) {
@@ -339,6 +340,11 @@ check('api todos import unconfigured is 503', (await fetch(`${base}/todos/import
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ files: [] }),
 })).status === 503)
+check('api todos adjust unconfigured is 503', (await fetch(`${base}/todos/anything/adjust`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ message: '延后2天' }),
+})).status === 503)
 
 /* --------------------------- conversational todos --------------------------- */
 
@@ -597,6 +603,143 @@ const apiImportPartial = await (await postImport({
 })).json()
 check('api import isolates broken file', apiImportPartial.ok === true && apiImportPartial.created === 1 && apiImportPartial.errors.length === 1 && apiImportPartial.errors[0].name === 'broken.json' && apiImportPartial.files[0].error !== null && apiImportPartial.files[1].created === 1 && apiImportPartial.items[0]?.priority === 'high', JSON.stringify(apiImportPartial))
 await importApi.close()
+
+/* ---------------------------- single-todo adjust ---------------------------- */
+
+const adjustVault = path.join(root, 'adjust')
+const adjustStore = new TodoStore(adjustVault, { now: () => NOW })
+await adjustStore.init()
+const adjustDue = await adjustStore.add({ title: '调整截止的待办', dueAt: localIso(2026, 12, 24, 15, 0), priority: 'normal' })
+const adjustNoDue = await adjustStore.add({ title: '没有截止的待办' })
+const adjustFull = await adjustStore.add({ title: '完整字段的待办', dueAt: localIso(2026, 12, 25, 9, 0), priority: 'normal', category: '工作', project: '旧项目', notes: '第一行' })
+const adjustCombo = await adjustStore.add({ title: '组合调整的待办', dueAt: localIso(2026, 12, 24, 15, 0), priority: 'normal' })
+const adjustEn = await adjustStore.add({ title: 'English todo', dueAt: localIso(2026, 12, 24, 15, 0), priority: 'normal' })
+let adjustAvailable = true
+let adjustThrow = false
+let adjustAnswer = null
+const adjustCalls = []
+const adjustLlm = {
+  available: () => adjustAvailable,
+  completeJson: async (options) => {
+    adjustCalls.push(options)
+    if (adjustThrow) throw new Error('model down')
+    if (typeof adjustAnswer === 'function') return adjustAnswer(options)
+    return adjustAnswer
+  },
+}
+const adjuster = createTodoAdjuster({ store: adjustStore, llm: adjustLlm, now: () => NOW, logger: { warn() {} } })
+const adjust = (id, message, lang) => adjuster.adjust(id, { message, lang })
+
+const noDueAdvance = await adjust(adjustNoDue.id, '提前2天')
+check('adjust without due refuses to advance', noDueAdvance.ok === true && noDueAdvance.applied === false && noDueAdvance.source === 'local' && noDueAdvance.reply.includes('没有截止时间') && adjustCalls.length === 0 && noDueAdvance.counts.total === 5, JSON.stringify(noDueAdvance))
+const postpone = await adjust(adjustDue.id, '延后2天')
+check('adjust postpone days', postpone.ok === true && postpone.applied === true && postpone.source === 'local' && postpone.reply.includes('延后 2 天') && postpone.reply.includes('2026-12-26 15:00') && postpone.todo.dueAt === localIso(2026, 12, 26, 15, 0) && postpone.todo.priority === 'normal' && adjustCalls.length === 0 && postpone.counts.total === 5, JSON.stringify(postpone))
+const advance = await adjust(adjustDue.id, '提前一天')
+check('adjust advance chinese numeral', advance.applied === true && advance.source === 'local' && advance.todo.dueAt === localIso(2026, 12, 25, 15, 0) && advance.reply.includes('提前 1 天'), JSON.stringify(advance))
+const postponeWeek = await adjust(adjustNoDue.id, '推迟一周')
+check('adjust postpone without due uses now', postponeWeek.applied === true && postponeWeek.todo.dueAt === localIso(2026, 12, 31, 10, 0) && postponeWeek.reply.includes('延后 1 周'), JSON.stringify(postponeWeek))
+const enPostpone = await adjust(adjustEn.id, 'postpone 2 days', 'en')
+check('adjust english postpone', enPostpone.applied === true && enPostpone.source === 'local' && enPostpone.todo.dueAt === localIso(2026, 12, 26, 15, 0) && enPostpone.reply.includes('Postponed by 2 days') && enPostpone.reply.includes('2026-12-26 15:00'), JSON.stringify(enPostpone))
+const clearedDue = await adjust(adjustNoDue.id, '清除截止时间')
+check('adjust clear due', clearedDue.applied === true && clearedDue.source === 'local' && clearedDue.todo.dueAt === null && clearedDue.reply.includes('已清除截止时间'), JSON.stringify(clearedDue))
+const setTomorrow = await adjust(adjustDue.id, '改到明天下午3点')
+check('adjust due set relative', setTomorrow.applied === true && setTomorrow.source === 'local' && setTomorrow.todo.dueAt === localIso(2026, 12, 25, 15, 0) && setTomorrow.reply.includes('2026-12-25 15:00'), JSON.stringify(setTomorrow))
+const setNextMonday = await adjust(adjustDue.id, '改到下周一')
+check('adjust due set weekday', setNextMonday.applied === true && setNextMonday.todo.dueAt === localIso(2026, 12, 28, 9, 0), JSON.stringify(setNextMonday))
+const setExplicit = await adjust(adjustDue.id, '把截止时间改到2027-01-05 09:30')
+check('adjust due set explicit', setExplicit.applied === true && setExplicit.todo.dueAt === localIso(2027, 1, 5, 9, 30) && setExplicit.reply.includes('2027-01-05 09:30'), JSON.stringify(setExplicit))
+const setFriday = await adjust(adjustDue.id, '推迟到周五')
+check('adjust due set postpone-to weekday', setFriday.applied === true && setFriday.todo.dueAt === localIso(2026, 12, 25, 9, 0), JSON.stringify(setFriday))
+
+const prHigh = await adjust(adjustFull.id, '标为高优先级')
+check('adjust priority high', prHigh.applied === true && prHigh.todo.priority === 'high' && prHigh.reply.includes('高优先级'), JSON.stringify(prHigh))
+const prLow = await adjust(adjustFull.id, '优先级改为低')
+check('adjust priority low', prLow.applied === true && prLow.todo.priority === 'low', JSON.stringify(prLow))
+const prNormal = await adjust(adjustFull.id, '中优先级')
+check('adjust priority normal bare', prNormal.applied === true && prNormal.todo.priority === 'normal', JSON.stringify(prNormal))
+const catSet = await adjust(adjustFull.id, '分类改为生活')
+check('adjust category set', catSet.applied === true && catSet.todo.category === '生活' && catSet.reply.includes('生活'), JSON.stringify(catSet))
+const catTag = await adjust(adjustFull.id, '#学习')
+check('adjust category hashtag', catTag.applied === true && catTag.todo.category === '学习', JSON.stringify(catTag))
+const catClear = await adjust(adjustFull.id, '清除分类')
+check('adjust category clear', catClear.applied === true && catClear.todo.category === null && catClear.reply.includes('已清除分类'), JSON.stringify(catClear))
+const projSet = await adjust(adjustFull.id, '项目改成新项目')
+check('adjust project set', projSet.applied === true && projSet.todo.project === '新项目' && projSet.reply.includes('新项目'), JSON.stringify(projSet))
+const projTag = await adjust(adjustFull.id, '@个人中心')
+check('adjust project at-tag', projTag.applied === true && projTag.todo.project === '个人中心', JSON.stringify(projTag))
+const projClear = await adjust(adjustFull.id, '清除项目')
+check('adjust project clear', projClear.applied === true && projClear.todo.project === null, JSON.stringify(projClear))
+const renamed = await adjust(adjustFull.id, '把标题改成「发布计划」')
+check('adjust title rename', renamed.applied === true && renamed.todo.title === '发布计划' && renamed.reply.includes('发布计划'), JSON.stringify(renamed))
+const noteAppend = await adjust(adjustFull.id, '追加备注：第二行')
+check('adjust notes append', noteAppend.applied === true && noteAppend.todo.notes === '第一行\n第二行' && noteAppend.reply.includes('追加备注'), JSON.stringify(noteAppend))
+const noteSet = await adjust(adjustFull.id, '备注改为重写后的备注')
+check('adjust notes set', noteSet.applied === true && noteSet.todo.notes === '重写后的备注', JSON.stringify(noteSet))
+const noteClear = await adjust(adjustFull.id, '清除备注')
+check('adjust notes clear', noteClear.applied === true && noteClear.todo.notes === null, JSON.stringify(noteClear))
+const doneAdjust = await adjust(adjustFull.id, '完成')
+check('adjust status done', doneAdjust.applied === true && doneAdjust.todo.status === 'done' && doneAdjust.todo.completedAt !== null && doneAdjust.reply.includes('已完成'), JSON.stringify(doneAdjust))
+const startedAdjust = await adjust(adjustFull.id, '开始')
+check('adjust status in_progress', startedAdjust.applied === true && startedAdjust.todo.status === 'in_progress' && startedAdjust.todo.completedAt === null, JSON.stringify(startedAdjust))
+const reopenedAdjust = await adjust(adjustFull.id, '重开')
+check('adjust status pending', reopenedAdjust.applied === true && reopenedAdjust.todo.status === 'pending', JSON.stringify(reopenedAdjust))
+const canceledAdjust = await adjust(adjustFull.id, '取消这条待办')
+check('adjust status canceled', canceledAdjust.applied === true && canceledAdjust.todo.status === 'canceled' && canceledAdjust.reply.includes('已取消'), JSON.stringify(canceledAdjust))
+const restoredAdjust = await adjust(adjustFull.id, '恢复')
+check('adjust status restored', restoredAdjust.applied === true && restoredAdjust.todo.status === 'pending', JSON.stringify(restoredAdjust))
+const combo = await adjust(adjustCombo.id, '延后2天，标为高优先级')
+check('adjust combined sentence', combo.applied === true && combo.source === 'local' && combo.todo.dueAt === localIso(2026, 12, 26, 15, 0) && combo.todo.priority === 'high' && combo.reply.includes('；') && adjustCalls.length === 0, JSON.stringify(combo))
+
+adjustAvailable = true
+adjustThrow = false
+adjustAnswer = { reply: '已把截止改到周末', patch: { dueAt: localIso(2026, 12, 26, 9, 0) } }
+const llmAdjust = await adjust(adjustDue.id, '改到周末')
+check('adjust llm fallback applies patch', llmAdjust.ok === true && llmAdjust.applied === true && llmAdjust.source === 'model' && llmAdjust.reply === '已把截止改到周末' && llmAdjust.todo.dueAt === localIso(2026, 12, 26, 9, 0) && adjustCalls.length === 1, JSON.stringify(llmAdjust))
+const adjustPrompt = JSON.parse(adjustCalls[0].user)
+check('adjust llm prompt carries clock todo and message', adjustCalls[0].task === 'todo-sidebar-adjust' && adjustCalls[0].maxTokens === 800 && adjustCalls[0].temperature === 0 && adjustCalls[0].timeoutMs === 60000 && adjustCalls[0].system.includes('只输出 JSON') && adjustPrompt.now.startsWith('2026-12-24T10:00:00') && adjustPrompt.weekday === '星期四' && adjustPrompt.timezone.startsWith('UTC') && adjustPrompt.todo.id === adjustDue.id && adjustPrompt.todo.title === '调整截止的待办' && adjustPrompt.message === '改到周末', JSON.stringify({ task: adjustCalls[0].task, prompt: adjustPrompt }))
+adjustAnswer = { reply: '想怎么调整这条待办？', patch: {} }
+const llmNoPatch = await adjust(adjustDue.id, '用点魔法')
+check('adjust llm empty patch keeps todo', llmNoPatch.ok === true && llmNoPatch.applied === false && llmNoPatch.source === 'model' && llmNoPatch.reply === '想怎么调整这条待办？' && llmNoPatch.todo.dueAt === localIso(2026, 12, 26, 9, 0) && adjustCalls.length === 2, JSON.stringify(llmNoPatch))
+adjustThrow = true
+const llmFailed = await adjust(adjustDue.id, '用点魔法')
+check('adjust llm failure degrades to hint', llmFailed.ok === true && llmFailed.applied === false && llmFailed.source === 'none' && llmFailed.reply.includes('没太理解') && adjustCalls.length === 3, JSON.stringify(llmFailed))
+adjustThrow = false
+adjustAvailable = false
+const llmOff = await adjust(adjustDue.id, '用点魔法')
+check('adjust skips model when unavailable', llmOff.ok === true && llmOff.applied === false && llmOff.source === 'none' && llmOff.reply.includes('没太理解') && adjustCalls.length === 3, JSON.stringify(llmOff))
+adjustAvailable = true
+adjustAnswer = { reply: '已调整', patch: { priority: 'urgent' } }
+const llmBad = await adjust(adjustDue.id, '用点魔法')
+check('adjust rejected patch degrades to hint', llmBad.ok === true && llmBad.applied === false && llmBad.source === 'none' && llmBad.reply.includes('没太理解') && llmBad.todo.priority === 'normal' && adjustCalls.length === 4, JSON.stringify(llmBad))
+
+let adjustMissingError = null
+try {
+  await adjuster.adjust('不存在的待办xyz', { message: '延后2天' })
+} catch (error) {
+  adjustMissingError = error
+}
+check('adjust unknown id throws not found', adjustMissingError instanceof TodoNotFoundError, adjustMissingError?.message)
+check('adjust rejects bad message', await rejectsAsync(() => adjuster.adjust(adjustDue.id, { message: '   ' })) && await rejectsAsync(() => adjuster.adjust(adjustDue.id, { message: 42 })) && await rejectsAsync(() => adjuster.adjust(adjustDue.id, {})))
+check('adjust rejects oversize message', await rejectsAsync(() => adjuster.adjust(adjustDue.id, { message: 'x'.repeat(2001) })))
+check('adjust rejects empty todo id', await rejectsAsync(() => adjuster.adjust('   ', { message: '延后2天' })) && await rejectsAsync(() => adjuster.adjust(null, { message: '延后2天' })))
+
+/* ------------------------------- adjust API ------------------------------- */
+
+const adjustApi = createHubApi({ store: adjustStore, knowledge, adjuster, port: 38971 })
+const adjustPort = await adjustApi.start()
+const adjustBase = `http://127.0.0.1:${adjustPort}/api/hub`
+const postAdjust = (id, body) => fetch(`${adjustBase}/todos/${encodeURIComponent(id)}/adjust`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+check('api adjust rejects empty message', (await postAdjust(adjustDue.id, { message: '  ' })).status === 400)
+check('api adjust unknown todo is 404', (await postAdjust('todo-missing', { message: '延后2天' })).status === 404)
+const apiAdjusted = await (await postAdjust(adjustDue.id, { message: '延后2天', lang: 'zh' })).json()
+check('api adjust applies local instruction', apiAdjusted.ok === true && apiAdjusted.applied === true && apiAdjusted.source === 'local' && apiAdjusted.todo.dueAt === localIso(2026, 12, 28, 9, 0) && apiAdjusted.reply.includes('延后 2 天') && typeof apiAdjusted.counts?.total === 'number' && adjustCalls.length === 4, JSON.stringify(apiAdjusted))
+const apiEnAdjusted = await (await postAdjust(adjustDue.id, { message: 'postpone 1 day', lang: 'en' })).json()
+check('api adjust honors lang', apiEnAdjusted.applied === true && apiEnAdjusted.todo.dueAt === localIso(2026, 12, 29, 9, 0) && apiEnAdjusted.reply.includes('Postponed by 1 day'), JSON.stringify(apiEnAdjusted))
+await adjustApi.close()
 
 await api.close()
 await fs.rm(root, { recursive: true, force: true })
